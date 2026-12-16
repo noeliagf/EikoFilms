@@ -61,7 +61,20 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Tests run against a real PostgreSQL database (`eikofilms_test`, created by `docker compose`).
+Tests run against a real PostgreSQL database (`eikofilms_test`, created by `docker compose`),
+with an in-memory fake catalog so they never call TMDB or IGDB.
+
+### End-to-end smoke test
+
+With the API running, this checks the whole system as a client sees it, real TMDB and IGDB
+included (auth, search ranking, details caching, diary, watchlist, privacy between users,
+stats and concurrent searches). It creates throwaway `smoke+…@example.com` users.
+
+```bash
+cd backend
+uv run python scripts/smoke_test.py                       # http://127.0.0.1:8000
+uv run python scripts/smoke_test.py --base-url <url>
+```
 
 ## API
 
