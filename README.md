@@ -11,9 +11,10 @@ Native apps for Android (Kotlin + Jetpack Compose) and iOS (SwiftUI) on top of a
 - **MCP server** — exposes your diary to Claude and other assistants
 
 Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
-[IGDB](https://www.igdb.com/) (video games).
+[IGDB](https://www.igdb.com/) (video games). This product uses the TMDB API but is not
+endorsed or certified by TMDB.
 
-> 🚧 Work in progress — currently in **Phase 0** (foundation).
+> 🚧 Work in progress — currently in **Phase 1** (catalog and diary API).
 
 ## Repository layout
 
@@ -21,6 +22,7 @@ Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
 EikoFilms/
 ├── backend/              FastAPI app
 │   ├── app/api/          REST routes and dependencies
+│   ├── app/catalog/      TMDB and IGDB clients behind one CatalogProvider interface
 │   ├── app/services/     business logic shared by REST, the assistant and MCP
 │   ├── app/models/       SQLAlchemy models
 │   ├── app/schemas/      Pydantic request/response models
@@ -43,7 +45,7 @@ docker compose up -d
 
 # 2. Install dependencies and apply migrations
 cd backend
-cp .env.example .env
+cp .env.example .env    # then fill in the TMDB and IGDB keys
 uv sync
 uv run alembic upgrade head
 
@@ -61,19 +63,34 @@ uv run ruff check . && uv run ruff format --check .
 
 Tests run against a real PostgreSQL database (`eikofilms_test`, created by `docker compose`).
 
-## API (so far)
+## API
 
-| Method | Path             | Description                          |
-| ------ | ---------------- | ------------------------------------ |
-| GET    | `/health`        | API and database health              |
-| POST   | `/auth/register` | Create an account, returns a JWT     |
-| POST   | `/auth/login`    | Log in, returns a JWT                |
-| GET    | `/users/me`      | Current user (requires Bearer token) |
+Interactive docs at `/docs` once the server is running. Everything except `/health` and
+`/auth/*` needs a `Authorization: Bearer <token>` header.
+
+| Method | Path                    | Description                                          |
+| ------ | ----------------------- | ---------------------------------------------------- |
+| GET    | `/health`               | API and database health                              |
+| POST   | `/auth/register`        | Create an account, returns a JWT                     |
+| POST   | `/auth/login`           | Log in, returns a JWT                                |
+| GET    | `/users/me`             | Current user                                         |
+| GET    | `/titles/search?q=`     | Search movies, series (TMDB) and games (IGDB)        |
+| GET    | `/titles/{id}`          | Full details, fetched once and cached                |
+| GET    | `/entries`              | Your diary, most recent first (filter, paginate)     |
+| POST   | `/entries`              | Log a movie, series or game                          |
+| GET    | `/entries/{id}`         | One entry                                            |
+| PATCH  | `/entries/{id}`         | Update an entry                                      |
+| DELETE | `/entries/{id}`         | Delete an entry                                      |
+| GET    | `/watchlist`            | Your watchlist, by priority                          |
+| POST   | `/watchlist`            | Add a title                                          |
+| PATCH  | `/watchlist/{title_id}` | Change priority or note                              |
+| DELETE | `/watchlist/{title_id}` | Remove a title                                       |
+| GET    | `/stats/me`             | Totals, average ratings, hours played, top genres    |
 
 ## Roadmap
 
 - [x] **Phase 0** — monorepo, Docker, FastAPI with JWT auth, CI
-- [ ] **Phase 1** — TMDB + IGDB catalog, diary, watchlist
+- [x] **Phase 1** — TMDB + IGDB catalog, diary, watchlist, stats
 - [ ] **Phase 2** — Android app
 - [ ] **Phase 3** — embeddings, hybrid search, RAG evaluation set
 - [ ] **Phase 4** — AI assistant with tool calling

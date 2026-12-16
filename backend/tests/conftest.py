@@ -15,9 +15,12 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all tables)
+from app.api.deps import get_catalog
+from app.catalog.registry import Catalog
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
+from tests.fakes import FakeProvider, build_fake_catalog
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL", "postgresql+asyncpg://eiko:eiko@localhost:5432/eikofilms_test"
@@ -44,12 +47,56 @@ async def session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSessio
 
 
 @pytest.fixture
-async def client(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncClient]:
+def fake_catalog() -> tuple[Catalog, FakeProvider, FakeProvider]:
+    return build_fake_catalog()
+
+
+@pytest.fixture
+def tmdb(fake_catalog) -> FakeProvider:
+    return fake_catalog[1]
+
+
+@pytest.fixture
+def igdb(fake_catalog) -> FakeProvider:
+    return fake_catalog[2]
+
+
+@pytest.fixture
+async def client(
+    session_factory: async_sessionmaker[AsyncSession], fake_catalog
+) -> AsyncIterator[AsyncClient]:
     async def override_get_session() -> AsyncIterator[AsyncSession]:
         async with session_factory() as session:
             yield session
 
     app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_catalog] = lambda: fake_catalog[0]
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
     app.dependency_overrides.clear()
+
+
+async def _auth_headers(client: AsyncClient, email: str) -> dict[str, str]:
+    response = await client.post(
+        "/auth/register", json={"email": email, "password": "correct-horse-battery"}
+    )
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture
+async def auth(client: AsyncClient) -> dict[str, str]:
+    """Headers for a freshly registered user."""
+    return await _auth_headers(client, "ada@example.com")
+
+
+@pytest.fixture
+async def other_auth(client: AsyncClient) -> dict[str, str]:
+    """Headers for a second user, to test that data is private."""
+    return await _auth_headers(client, "grace@example.com")
+
+
+async def find_title(client: AsyncClient, auth: dict[str, str], q: str, type: str) -> dict:
+    """Search through the API and return the first result (its id is our internal UUID)."""
+    response = await client.get("/titles/search", params={"q": q, "type": type}, headers=auth)
+    assert response.status_code == 200, response.text
+    return response.json()[0]
