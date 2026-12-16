@@ -3,9 +3,9 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "openapi/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "openapi/**", ".github/workflows/backend.yml"]
 
 jobs:
   test:
@@ -50,3 +50,8 @@ jobs:
           uv run alembic check
       - name: Tests
         run: uv run pytest -v
+      - name: OpenAPI spec is up to date
+        # The mobile clients are generated from openapi/openapi.json, so it must match the code.
+        run: |
+          PYTHONPATH=. uv run python scripts/export_openapi.py
+          git diff --exit-code ../openapi/openapi.json

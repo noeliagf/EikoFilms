@@ -1,0 +1,98 @@
+package io.github.noeliagf.eikofilms
+
+import io.github.noeliagf.eikofilms.api.models.CatalogSource
+import io.github.noeliagf.eikofilms.api.models.EntryCreate
+import io.github.noeliagf.eikofilms.api.models.EntryPage
+import io.github.noeliagf.eikofilms.api.models.EntryRead
+import io.github.noeliagf.eikofilms.api.models.EntryStatus
+import io.github.noeliagf.eikofilms.api.models.EntryUpdate
+import io.github.noeliagf.eikofilms.api.models.TitleDetails
+import io.github.noeliagf.eikofilms.api.models.TitleRead
+import io.github.noeliagf.eikofilms.api.models.TitleSummary
+import io.github.noeliagf.eikofilms.api.models.TitleType
+import io.github.noeliagf.eikofilms.data.auth.Session
+import io.github.noeliagf.eikofilms.data.network.ApiException
+import io.github.noeliagf.eikofilms.data.repository.AuthRepository
+import io.github.noeliagf.eikofilms.data.repository.CatalogRepository
+import io.github.noeliagf.eikofilms.data.repository.DiaryRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.Dispatchers
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import java.time.OffsetDateTime
+import java.util.UUID
+
+/** ViewModels launch on Dispatchers.Main, which doesn't exist on the JVM: swap in a test one. */
+class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}
+
+fun title(name: String, type: TitleType = TitleType.MOVIE) = TitleRead(
+    id = UUID.randomUUID(), type = type, title = name, year = 2021, posterUrl = null,
+    source = if (type == TitleType.GAME) CatalogSource.IGDB else CatalogSource.TMDB,
+    externalId = "1", originalTitle = null, overview = null, releaseDate = null,
+    genres = emptyList(), creators = emptyList(), platforms = emptyList(), runtimeMinutes = null,
+    details = TitleDetails(),
+)
+
+fun entry(name: String) = EntryRead(
+    id = UUID.randomUUID(),
+    title = TitleSummary(UUID.randomUUID(), TitleType.MOVIE, name, 2021, null),
+    status = EntryStatus.COMPLETED, startedOn = null, finishedOn = null, rating = 8, review = null,
+    platform = null, hoursPlayed = null, createdAt = OffsetDateTime.now(), updatedAt = OffsetDateTime.now(),
+)
+
+class FakeAuthRepository : AuthRepository {
+    override val session = MutableStateFlow<Session>(Session.LoggedOut)
+    var failWith: String? = null
+    val calls = mutableListOf<String>()
+
+    override suspend fun login(email: String, password: String) = respond("login $email")
+    override suspend fun register(email: String, password: String) = respond("register $email")
+    override suspend fun logout() { session.value = Session.LoggedOut }
+
+    private fun respond(call: String): Result<Unit> {
+        calls += call
+        failWith?.let { return Result.failure(ApiException(401, it)) }
+        session.value = Session.LoggedIn("token")
+        return Result.success(Unit)
+    }
+}
+
+class FakeCatalogRepository : CatalogRepository {
+    val titles = mutableListOf(title("Dune"), title("Dune: Prophecy", TitleType.SERIES), title("Dune: Awakening", TitleType.GAME))
+    val searches = mutableListOf<Pair<String, TitleType?>>()
+    var fail = false
+
+    override suspend fun search(query: String, type: TitleType?): Result<List<TitleRead>> {
+        searches += query to type
+        if (fail) return Result.failure(ApiException(503, "Catalog unavailable"))
+        return Result.success(titles.filter { it.title.contains(query, ignoreCase = true) && (type == null || it.type == type) })
+    }
+
+    override suspend fun getTitle(id: UUID) = titles.find { it.id == id }?.let { Result.success(it) }
+        ?: Result.failure(ApiException(404, "Not found"))
+}
+
+class FakeDiaryRepository(var entries: MutableList<EntryRead> = mutableListOf()) : DiaryRepository {
+    var failDelete = false
+
+    override suspend fun list(type: TitleType?, status: EntryStatus?, offset: Int, limit: Int): Result<EntryPage> {
+        val page = entries.drop(offset).take(limit)
+        return Result.success(EntryPage(page, entries.size, limit, offset))
+    }
+
+    override suspend fun create(entry: EntryCreate) = Result.failure<EntryRead>(NotImplementedError())
+    override suspend fun update(id: UUID, update: EntryUpdate) = Result.failure<EntryRead>(NotImplementedError())
+
+    override suspend fun delete(id: UUID): Result<Unit> {
+        if (failDelete) return Result.failure(ApiException(500, "Server error"))
+        entries.removeAll { it.id == id }
+        return Result.success(Unit)
+    }
+}

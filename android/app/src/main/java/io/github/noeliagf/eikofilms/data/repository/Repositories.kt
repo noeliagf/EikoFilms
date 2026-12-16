@@ -1,0 +1,40 @@
+package io.github.noeliagf.eikofilms.data.repository
+
+import io.github.noeliagf.eikofilms.api.models.EntryCreate
+import io.github.noeliagf.eikofilms.api.models.EntryPage
+import io.github.noeliagf.eikofilms.api.models.EntryRead
+import io.github.noeliagf.eikofilms.api.models.EntryStatus
+import io.github.noeliagf.eikofilms.api.models.EntryUpdate
+import io.github.noeliagf.eikofilms.api.models.TitleRead
+import io.github.noeliagf.eikofilms.api.models.TitleType
+import io.github.noeliagf.eikofilms.api.models.WatchlistItemRead
+import io.github.noeliagf.eikofilms.data.auth.Session
+import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
+
+// Interfaces, so ViewModels can be unit-tested with in-memory fakes.
+
+interface AuthRepository {
+    val session: StateFlow<Session>
+    suspend fun login(email: String, password: String): Result<Unit>
+    suspend fun register(email: String, password: String): Result<Unit>
+    suspend fun logout()
+}
+
+interface CatalogRepository {
+    suspend fun search(query: String, type: TitleType?): Result<List<TitleRead>>
+    suspend fun getTitle(id: UUID): Result<TitleRead>
+}
+
+interface DiaryRepository {
+    suspend fun list(type: TitleType?, status: EntryStatus?, offset: Int, limit: Int = 30): Result<EntryPage>
+    suspend fun create(entry: EntryCreate): Result<EntryRead>
+    suspend fun update(id: UUID, update: EntryUpdate): Result<EntryRead>
+    suspend fun delete(id: UUID): Result<Unit>
+}
+
+interface WatchlistRepository {
+    suspend fun list(): Result<List<WatchlistItemRead>>
+    suspend fun add(titleId: UUID): Result<WatchlistItemRead>
+    suspend fun remove(titleId: UUID): Result<Unit>
+}

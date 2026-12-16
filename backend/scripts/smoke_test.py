@@ -296,7 +296,7 @@ async def main(base_url: str) -> int:
                 }
             ),
             201,
-            lambda b: b["hours_played"] == "63.5",
+            lambda b: b["hours_played"] == 63.5,
         ).json()
         expect(
             "log series dropped",

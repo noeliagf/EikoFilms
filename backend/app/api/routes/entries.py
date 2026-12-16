@@ -5,8 +5,7 @@ from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, SessionDep
 from app.models import EntryStatus, TitleType
-from app.schemas.common import Page
-from app.schemas.diary import EntryCreate, EntryRead, EntryUpdate
+from app.schemas.diary import EntryCreate, EntryPage, EntryRead, EntryUpdate
 from app.services import diary as diary_service
 
 router = APIRouter(prefix="/entries", tags=["diary"])
@@ -20,12 +19,12 @@ async def list_entries(
     status: EntryStatus | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[EntryRead]:
+) -> EntryPage:
     """Your diary, most recent first."""
     entries, total = await diary_service.list_entries(
         session, user.id, type=type, status=status, limit=limit, offset=offset
     )
-    return Page(
+    return EntryPage(
         items=[EntryRead.model_validate(e) for e in entries],
         total=total,
         limit=limit,

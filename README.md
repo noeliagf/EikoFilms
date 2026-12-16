@@ -14,7 +14,7 @@ Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
 [IGDB](https://www.igdb.com/) (video games). This product uses the TMDB API but is not
 endorsed or certified by TMDB.
 
-> 🚧 Work in progress — currently in **Phase 1** (catalog and diary API).
+> 🚧 Work in progress — currently in **Phase 2** (Android app).
 
 ## Repository layout
 
@@ -28,12 +28,14 @@ EikoFilms/
 │   ├── app/schemas/      Pydantic request/response models
 │   ├── migrations/       Alembic migrations
 │   └── tests/
+├── android/              Android app (Kotlin, Jetpack Compose, Hilt, Retrofit)
+├── openapi/              API contract; the mobile clients are generated from it
 ├── docker/               local infrastructure (PostgreSQL init scripts)
 ├── docker-compose.yml    PostgreSQL 17 + pgvector
 └── .github/workflows/    CI
 ```
 
-Planned: `mcp-server/`, `android/`, `ios/`, `evals/`, `docs/`.
+Planned: `mcp-server/`, `ios/`, `evals/`, `docs/`.
 
 ## Running locally
 
@@ -76,6 +78,32 @@ uv run python scripts/smoke_test.py                       # http://127.0.0.1:800
 uv run python scripts/smoke_test.py --base-url <url>
 ```
 
+### Android app
+
+Requirements: Android Studio (it bundles the JDK and the Android SDK). Minimum Android 10 (API 29).
+
+```bash
+# With the API running and an emulator (or a USB phone) connected:
+adb reverse tcp:8000 tcp:8000   # the device's localhost:8000 → your Mac's API; repeat per boot
+cd android
+./gradlew installDebug          # or open android/ in Android Studio and press Run
+./gradlew testDebugUnitTest     # ViewModel and networking unit tests
+```
+
+The app talks to `http://localhost:8000/` by default; build with `-PapiBaseUrl=<url>` to point it
+elsewhere. The Retrofit client and models are **generated from `openapi/openapi.json`** at build
+time, so the app can't drift from the API. After changing a route or schema, refresh the contract
+(CI fails if you forget):
+
+```bash
+cd backend
+PYTHONPATH=. uv run python scripts/export_openapi.py
+```
+
+Architecture: single activity, Compose UI with type-safe Navigation, MVVM (`ViewModel` +
+`StateFlow`), Hilt for dependency injection, repositories over the generated API, and the JWT
+stored in DataStore encrypted with Tink using a key kept in the Android Keystore.
+
 ## API
 
 Interactive docs at `/docs` once the server is running. Everything except `/health` and
@@ -104,7 +132,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 
 - [x] **Phase 0** — monorepo, Docker, FastAPI with JWT auth, CI
 - [x] **Phase 1** — TMDB + IGDB catalog, diary, watchlist, stats
-- [ ] **Phase 2** — Android app
+- [x] **Phase 2** — Android app (search, title details, diary, watchlist)
 - [ ] **Phase 3** — embeddings, hybrid search, RAG evaluation set
 - [ ] **Phase 4** — AI assistant with tool calling
 - [ ] **Phase 5** — MCP server
