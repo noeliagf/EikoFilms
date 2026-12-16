@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Env / secrets
+.env
+!.env.example
+
+# macOS / IDEs
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+
+# iOS / Xcode
+ios/build/
+ios/DerivedData/
+xcuserdata/
+*.xcuserstate
