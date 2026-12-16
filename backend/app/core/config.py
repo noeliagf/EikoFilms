@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # one week
 
+    # External catalogs. Empty means "not configured": those searches return 503.
+    tmdb_read_token: str = ""
+    igdb_client_id: str = ""
+    igdb_client_secret: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
