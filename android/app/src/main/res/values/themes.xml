@@ -1,0 +1,6 @@
+<resources>
+    <!-- The real theme is in Compose (ui/theme). This only styles the window before it draws. -->
+    <style name="Theme.EikoFilms" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF121016</item>
+    </style>
+</resources>

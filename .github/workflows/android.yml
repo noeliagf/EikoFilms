@@ -1,0 +1,32 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "openapi/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", "openapi/**", ".github/workflows/android.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --console=plain
+      - uses: actions/upload-artifact@v6
+        with:
+          name: eikofilms-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7

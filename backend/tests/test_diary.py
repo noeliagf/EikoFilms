@@ -31,7 +31,7 @@ async def test_log_game_with_hours_and_platform(client: AsyncClient, auth) -> No
         hours_played="42.5",
     )
     assert response.status_code == 201
-    assert response.json()["hours_played"] == "42.5"
+    assert response.json()["hours_played"] == 42.5
 
 
 async def test_rating_out_of_range(client: AsyncClient, auth) -> None:

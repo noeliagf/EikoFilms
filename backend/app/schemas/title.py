@@ -1,10 +1,18 @@
 import uuid
 from datetime import date
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
 from app.models.enums import CatalogSource, TitleType
+
+
+class TitleDetails(BaseModel):
+    """Type-specific extras. Every field is optional: each type only fills its own."""
+
+    number_of_seasons: int | None = None  # series
+    number_of_episodes: int | None = None  # series
+    status: str | None = None  # series, e.g. "Ended", "Returning Series"
+    game_modes: list[str] = []  # games, e.g. "Single player"
 
 
 class TitleSummary(BaseModel):
@@ -29,4 +37,4 @@ class TitleRead(TitleSummary):
     creators: list[str]
     platforms: list[str]
     runtime_minutes: int | None
-    details: dict[str, Any]
+    details: TitleDetails

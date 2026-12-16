@@ -1,0 +1,24 @@
+package io.github.noeliagf.eikofilms.di
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import io.github.noeliagf.eikofilms.data.repository.AuthRepository
+import io.github.noeliagf.eikofilms.data.repository.AuthRepositoryImpl
+import io.github.noeliagf.eikofilms.data.repository.CatalogRepository
+import io.github.noeliagf.eikofilms.data.repository.CatalogRepositoryImpl
+import io.github.noeliagf.eikofilms.data.repository.DiaryRepository
+import io.github.noeliagf.eikofilms.data.repository.DiaryRepositoryImpl
+import io.github.noeliagf.eikofilms.data.repository.WatchlistRepository
+import io.github.noeliagf.eikofilms.data.repository.WatchlistRepositoryImpl
+
+/** Tells Hilt which implementation to inject for each repository interface. */
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+    @Binds abstract fun auth(impl: AuthRepositoryImpl): AuthRepository
+    @Binds abstract fun catalog(impl: CatalogRepositoryImpl): CatalogRepository
+    @Binds abstract fun diary(impl: DiaryRepositoryImpl): DiaryRepository
+    @Binds abstract fun watchlist(impl: WatchlistRepositoryImpl): WatchlistRepository
+}
