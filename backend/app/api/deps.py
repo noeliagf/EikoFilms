@@ -2,10 +2,12 @@ import uuid
 from typing import Annotated
 
 import jwt
+from anthropic import AsyncAnthropic
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.assistant.service import AssistantUnavailableError
 from app.catalog.registry import Catalog
 from app.core.security import decode_access_token
 from app.db.session import SessionLocal, get_session
@@ -64,3 +66,19 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 SessionFactoryDep = Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)]
+
+
+def get_claude(request: Request) -> AsyncAnthropic:
+    """The Claude client, created once at startup (it only connects when used)."""
+    claude: AsyncAnthropic | None = request.app.state.claude
+    if claude is None or (
+        claude.api_key is None and claude.auth_token is None and claude.credentials is None
+    ):
+        # Otherwise the SDK fails on the first request with a bare TypeError (a 500).
+        raise AssistantUnavailableError(
+            "The assistant is not configured: set ANTHROPIC_API_KEY or run `ant auth login`"
+        )
+    return claude
+
+
+ClaudeDep = Annotated[AsyncAnthropic, Depends(get_claude)]

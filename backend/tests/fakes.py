@@ -1,9 +1,11 @@
 """In-memory catalog so API tests never call TMDB or IGDB."""
 
+import json
 import math
 import re
 import zlib
 from datetime import date
+from types import SimpleNamespace
 
 from app.catalog.base import CatalogError, CatalogItem
 from app.catalog.registry import Catalog
@@ -122,3 +124,48 @@ class FakeEmbedder:
     async def embed_query(self, text: str) -> list[float]:
         self.queries.append(text)
         return self._vector(text)
+
+
+class FakeClaude:
+    """Stands in for AsyncAnthropic: replays a script of responses and records each request.
+
+    A script step is a response, an exception to raise, or a function of the request that
+    returns a response (to answer with ids taken from the tool results it was sent).
+    """
+
+    def __init__(self, *script) -> None:
+        self.script = list(script)
+        self.requests: list[dict] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+
+    async def _create(self, **request):
+        # Snapshot: the service keeps appending to the same messages list.
+        self.requests.append({**request, "messages": list(request["messages"])})
+        step = self.script.pop(0)
+        if isinstance(step, BaseException):
+            raise step
+        return step(request) if callable(step) else step
+
+
+def answer(reply: str, recommendations=(), stop_reason: str = "end_turn") -> SimpleNamespace:
+    payload = {
+        "reply": reply,
+        "recommendations": [{"title_id": t, "reason": r} for t, r in recommendations],
+    }
+    return SimpleNamespace(
+        stop_reason=stop_reason,
+        content=[SimpleNamespace(type="text", text=json.dumps(payload))],
+    )
+
+
+def tool_calls(*calls: tuple[str, dict]) -> SimpleNamespace:
+    blocks = [
+        SimpleNamespace(type="tool_use", id=f"toolu_{i}", name=name, input=args)
+        for i, (name, args) in enumerate(calls)
+    ]
+    return SimpleNamespace(stop_reason="tool_use", content=blocks)
+
+
+def tool_results(request: dict) -> list[dict]:
+    """The tool results the service sent in its last message, parsed."""
+    return [json.loads(r["content"]) for r in request["messages"][-1]["content"]]

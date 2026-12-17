@@ -14,7 +14,7 @@ Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
 [IGDB](https://www.igdb.com/) (video games). This product uses the TMDB API but is not
 endorsed or certified by TMDB.
 
-> 🚧 Work in progress — currently in **Phase 3** (semantic search).
+> 🚧 Work in progress — currently in **Phase 4** (AI assistant).
 
 ## Repository layout
 
@@ -135,6 +135,20 @@ in Spanish. Current results (top 10, 1,319 titles):
 | semantic | 0.48  | 0.77     | 0.92      | 0.61 |
 | keyword  | 0.14  | 0.24     | 0.24      | 0.18 |
 
+### AI assistant
+
+`POST /assistant/chat` takes the conversation so far and answers with a reply, up to five
+recommended titles (each with a reason) and the list of lookups it made. Claude
+(`claude-opus-5-5`) runs a tool-calling loop over five read-only tools scoped to the logged-in
+user: `get_my_diary`, `get_my_stats`, `get_my_watchlist`, `search_catalog` (the hybrid search
+above) and `get_title`. The final answer is JSON constrained by a schema (structured outputs),
+and every recommended id is checked against what the tools returned, so an invented title never
+reaches the user.
+
+Credentials: run `ant auth login` once, or set `ANTHROPIC_API_KEY` in `backend/.env`. Without
+either, the endpoint answers 503 and the rest of the API works as usual. Tests use a scripted
+fake Claude and never call the API.
+
 ## API
 
 Interactive docs at `/docs` once the server is running. Everything except `/health` and
@@ -148,6 +162,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | GET    | `/users/me`             | Current user                                         |
 | GET    | `/titles/search?q=`     | Search movies, series (TMDB) and games (IGDB)        |
 | GET    | `/titles/discover?q=`   | Hybrid search of the local catalog, by meaning       |
+| POST   | `/assistant/chat`       | Ask the AI assistant about your diary or what's next |
 | GET    | `/titles/{id}`          | Full details, fetched once and cached                |
 | GET    | `/entries`              | Your diary, most recent first (filter, paginate)     |
 | POST   | `/entries`              | Log a movie, series or game                          |

@@ -2,12 +2,15 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import anthropic
 import httpx
+from anthropic import AsyncAnthropic
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from app.api.routes import auth, entries, health, stats, titles, users, watchlist
+from app.api.routes import assistant, auth, entries, health, stats, titles, users, watchlist
+from app.assistant.service import AssistantUnavailableError
 from app.catalog.base import CatalogError
 from app.catalog.registry import build_catalog
 from app.core.config import get_settings
@@ -15,6 +18,18 @@ from app.embeddings import FastEmbedEmbedder
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 
 logger = logging.getLogger(__name__)
+
+
+def build_claude(settings) -> AsyncAnthropic | None:
+    """No key in .env: the SDK uses ANTHROPIC_API_KEY or an `ant auth login` profile.
+
+    A broken profile must not take the whole API down: the assistant answers 503 instead.
+    """
+    try:
+        return AsyncAnthropic(api_key=settings.anthropic_api_key or None)
+    except anthropic.CredentialsError as exc:
+        logger.warning("Assistant disabled: %s", exc)
+        return None
 
 
 @asynccontextmanager
@@ -26,6 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.embedder = FastEmbedEmbedder(
             settings.embedding_model, cache_dir=settings.embedding_cache_dir
         )
+        app.state.claude = build_claude(settings)
         yield
 
 
@@ -44,7 +60,7 @@ app = FastAPI(
     generate_unique_id_function=_operation_id,
 )
 
-for router in (health, auth, users, titles, entries, watchlist, stats):
+for router in (health, auth, users, titles, entries, watchlist, stats, assistant):
     app.include_router(router.router)
 
 
@@ -53,6 +69,7 @@ _STATUS_BY_ERROR = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
     InvalidInputError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    AssistantUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
 
