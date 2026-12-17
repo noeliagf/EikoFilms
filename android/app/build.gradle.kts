@@ -129,5 +129,7 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.junit)
+    // Registers the empty activity createComposeRule() hosts screens in. Robolectric only reads the
+    // app's merged manifest, so this must be debugImplementation; it never reaches a release build.
     debugImplementation(libs.compose.ui.test.manifest)
 }

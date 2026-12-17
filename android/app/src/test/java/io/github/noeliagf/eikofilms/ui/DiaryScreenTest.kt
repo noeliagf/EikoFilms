@@ -1,6 +1,10 @@
 package io.github.noeliagf.eikofilms.ui
 
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -9,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.noeliagf.eikofilms.FakeAuthRepository
 import io.github.noeliagf.eikofilms.FakeDiaryRepository
 import io.github.noeliagf.eikofilms.MainDispatcherRule
+import io.github.noeliagf.eikofilms.api.models.TitleType
 import io.github.noeliagf.eikofilms.data.auth.Session
 import io.github.noeliagf.eikofilms.entry
 import io.github.noeliagf.eikofilms.ui.diary.DiaryScreen
@@ -18,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class DiaryScreenTest {
@@ -29,7 +35,9 @@ class DiaryScreenTest {
     private val diary = FakeDiaryRepository(mutableListOf(dune, arrival))
     private val auth = FakeAuthRepository().apply { session.value = Session.LoggedIn("token") }
 
-    private fun show() = compose.setContent { DiaryScreen(onOpenTitle = {}, viewModel = DiaryViewModel(diary, auth)) }
+    private val opened = mutableListOf<UUID>()
+
+    private fun show() = compose.setContent { DiaryScreen(onOpenTitle = { opened += it }, viewModel = DiaryViewModel(diary, auth)) }
 
     /** Row order matches the repository's, so the first "More" button belongs to Dune. */
     private fun openDeleteDialogForDune() {
@@ -78,6 +86,37 @@ class DiaryScreenTest {
 
         compose.onNodeWithText("Dune").assertExists()
         compose.onNodeWithText("Server error").assertExists()
+    }
+
+    @Test
+    fun `tapping an entry opens its title`() {
+        show()
+        compose.onNodeWithText("Arrival").performClick()
+        assertEquals(listOf(arrival.title.id), opened)
+    }
+
+    @Test
+    fun `the type filter asks for that type only`() {
+        diary.entries += entry("Hollow Knight", TitleType.GAME)
+        show()
+        compose.onNodeWithText("Games").performClick()
+
+        compose.onNodeWithText("Hollow Knight").assertExists()
+        compose.onNodeWithText("Dune").assertDoesNotExist()
+        assertEquals(TitleType.GAME, diary.listCalls.last().first)
+    }
+
+    @Test
+    fun `scrolling to the end loads the next page`() {
+        diary.entries = MutableList(40) { entry("Entry ${it + 1}") }
+        show()
+        compose.onNodeWithText("Entry 40").assertDoesNotExist()
+
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(29)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Entry 40"))
+
+        compose.onNodeWithText("Entry 40").assertExists()
+        assertTrue(diary.listCalls.any { it.second == 30 })
     }
 
     @Test
