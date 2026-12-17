@@ -15,12 +15,12 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all tables)
-from app.api.deps import get_catalog
+from app.api.deps import get_catalog, get_embedder, get_session_factory
 from app.catalog.registry import Catalog
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
-from tests.fakes import FakeProvider, build_fake_catalog
+from tests.fakes import FakeEmbedder, FakeProvider, build_fake_catalog
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL", "postgresql+asyncpg://eiko:eiko@localhost:5432/eikofilms_test"
@@ -62,8 +62,13 @@ def igdb(fake_catalog) -> FakeProvider:
 
 
 @pytest.fixture
+def embedder() -> FakeEmbedder:
+    return FakeEmbedder()
+
+
+@pytest.fixture
 async def client(
-    session_factory: async_sessionmaker[AsyncSession], fake_catalog
+    session_factory: async_sessionmaker[AsyncSession], fake_catalog, embedder: FakeEmbedder
 ) -> AsyncIterator[AsyncClient]:
     async def override_get_session() -> AsyncIterator[AsyncSession]:
         async with session_factory() as session:
@@ -71,6 +76,8 @@ async def client(
 
     app.dependency_overrides[get_session] = override_get_session
     app.dependency_overrides[get_catalog] = lambda: fake_catalog[0]
+    app.dependency_overrides[get_embedder] = lambda: embedder
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
     app.dependency_overrides.clear()

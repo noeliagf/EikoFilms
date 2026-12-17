@@ -110,6 +110,17 @@ class IgdbProvider:
         )
         return [self._parse(raw) for raw in rows[:limit]]
 
+    async def popular(
+        self, type: TitleType, page: int = 1, per_page: int = 50
+    ) -> list[CatalogItem]:
+        game_types = ",".join(map(str, _PLAYABLE_GAME_TYPES))
+        rows = await self._query(
+            f"fields {_FIELDS}; "
+            f"where version_parent = null & game_type = ({game_types}) & total_rating_count > 0; "
+            f"sort total_rating_count desc; limit {per_page}; offset {(page - 1) * per_page};"
+        )
+        return [self._parse(raw) for raw in rows]
+
     async def get_details(self, external_id: str, type: TitleType) -> CatalogItem:
         if not external_id.isdigit():
             raise CatalogError(f"Invalid IGDB id: {external_id}")

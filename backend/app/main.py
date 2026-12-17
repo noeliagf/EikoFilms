@@ -11,6 +11,7 @@ from app.api.routes import auth, entries, health, stats, titles, users, watchlis
 from app.catalog.base import CatalogError
 from app.catalog.registry import build_catalog
 from app.core.config import get_settings
+from app.embeddings import FastEmbedEmbedder
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 
 logger = logging.getLogger(__name__)
@@ -20,7 +21,11 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # One shared HTTP client (connection pooling) for every call to TMDB and IGDB.
     async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as http:
-        app.state.catalog = build_catalog(http, get_settings())
+        settings = get_settings()
+        app.state.catalog = build_catalog(http, settings)
+        app.state.embedder = FastEmbedEmbedder(
+            settings.embedding_model, cache_dir=settings.embedding_cache_dir
+        )
         yield
 
 

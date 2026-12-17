@@ -175,3 +175,40 @@ async def test_tmdb_series_runtime_falls_back_to_last_episode() -> None:
     async with httpx.AsyncClient() as http:
         item = await TmdbProvider(http, "token").get_details("90228", TitleType.SERIES)
     assert item.runtime_minutes == 62
+
+
+@respx.mock
+async def test_tmdb_popular_alternates_popular_and_top_rated() -> None:
+    respx.get(f"{TMDB}/genre/tv/list").respond(json={"genres": [{"id": 18, "name": "Drama"}]})
+    popular = respx.get(f"{TMDB}/tv/popular").respond(
+        json={"results": [{"id": 1, "name": "New Show", "genre_ids": [18]}]}
+    )
+    top_rated = respx.get(f"{TMDB}/tv/top_rated").respond(
+        json={"results": [{"id": 2, "name": "Classic Show", "genre_ids": []}]}
+    )
+    async with httpx.AsyncClient() as http:
+        provider = TmdbProvider(http, "token")
+        [first] = await provider.popular(TitleType.SERIES, 1)
+        [second] = await provider.popular(TitleType.SERIES, 2)
+        await provider.popular(TitleType.SERIES, 3)
+
+    assert (first.title, first.genres) == ("New Show", ["Drama"])
+    assert second.title == "Classic Show"
+    assert [c.request.url.params["page"] for c in popular.calls] == ["1", "2"]
+    assert top_rated.calls[0].request.url.params["page"] == "1"
+
+
+@respx.mock
+async def test_igdb_popular_sorts_by_rating_count_and_pages() -> None:
+    respx.post("https://id.twitch.tv/oauth2/token").respond(
+        json={"access_token": "t", "expires_in": 5_000_000, "token_type": "bearer"}
+    )
+    games = respx.post("https://api.igdb.com/v4/games").respond(json=[{"id": 1, "name": "Hit"}])
+    async with httpx.AsyncClient() as http:
+        [item] = await IgdbProvider(http, "id", "secret").popular(TitleType.GAME, 3)
+
+    body = games.calls[0].request.content
+    assert b"sort total_rating_count desc" in body
+    assert b"limit 50; offset 100;" in body
+    assert b"game_type = (0,2,4,8,9,10,11)" in body
+    assert item.title == "Hit"

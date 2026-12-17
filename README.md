@@ -14,7 +14,7 @@ Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
 [IGDB](https://www.igdb.com/) (video games). This product uses the TMDB API but is not
 endorsed or certified by TMDB.
 
-> 🚧 Work in progress — currently in **Phase 2** (Android app).
+> 🚧 Work in progress — currently in **Phase 3** (semantic search).
 
 ## Repository layout
 
@@ -104,6 +104,37 @@ Architecture: single activity, Compose UI with type-safe Navigation, MVVM (`View
 `StateFlow`), Hilt for dependency injection, repositories over the generated API, and the JWT
 stored in DataStore encrypted with Tink using a key kept in the Android Keystore.
 
+### Semantic search and its evaluation
+
+`/titles/discover` searches the titles already in the local catalog, by name or by description
+("astronaut stranded on Mars", or in Spanish: "juego relajante de cultivar una granja"):
+
+- **Keyword**: PostgreSQL full-text search (`tsvector` + GIN index, English stemming).
+- **Semantic**: each title is embedded locally with
+  [fastembed](https://github.com/qdrant/fastembed) (ONNX, no GPU, no API key) using the
+  multilingual `paraphrase-multilingual-MiniLM-L12-v2`; pgvector finds the nearest ones with an
+  HNSW index (cosine distance).
+- **Hybrid** (default): both rankings merged with Reciprocal Rank Fusion.
+
+New titles are embedded in the background after `/titles/search` caches them. To fill the
+catalog with ~1,200 well-known titles and measure search quality:
+
+```bash
+cd backend
+PYTHONPATH=. uv run python scripts/seed_catalog.py   # downloads the model (~220 MB) once
+PYTHONPATH=. uv run python scripts/eval_search.py    # writes evals/search/results/<model>.md
+PYTHONPATH=. uv run python scripts/embed_titles.py   # re-embed after changing EMBEDDING_MODEL
+```
+
+The evaluation set (`evals/search/queries.jsonl`) has 42 queries: by name, by description, and
+in Spanish. Current results (top 10, 1,319 titles):
+
+| Mode     | Hit@1 | Recall@5 | Recall@10 | MRR  |
+| -------- | ----- | -------- | --------- | ---- |
+| hybrid   | 0.48  | 0.80     | 0.92      | 0.61 |
+| semantic | 0.48  | 0.77     | 0.92      | 0.61 |
+| keyword  | 0.14  | 0.24     | 0.24      | 0.18 |
+
 ## API
 
 Interactive docs at `/docs` once the server is running. Everything except `/health` and
@@ -116,6 +147,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | POST   | `/auth/login`           | Log in, returns a JWT                                |
 | GET    | `/users/me`             | Current user                                         |
 | GET    | `/titles/search?q=`     | Search movies, series (TMDB) and games (IGDB)        |
+| GET    | `/titles/discover?q=`   | Hybrid search of the local catalog, by meaning       |
 | GET    | `/titles/{id}`          | Full details, fetched once and cached                |
 | GET    | `/entries`              | Your diary, most recent first (filter, paginate)     |
 | POST   | `/entries`              | Log a movie, series or game                          |
@@ -133,7 +165,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 - [x] **Phase 0** — monorepo, Docker, FastAPI with JWT auth, CI
 - [x] **Phase 1** — TMDB + IGDB catalog, diary, watchlist, stats
 - [x] **Phase 2** — Android app (search, title details, diary, watchlist)
-- [ ] **Phase 3** — embeddings, hybrid search, RAG evaluation set
+- [x] **Phase 3** — embeddings, hybrid search, RAG evaluation set
 - [ ] **Phase 4** — AI assistant with tool calling
 - [ ] **Phase 5** — MCP server
 - [ ] **Phase 6** — iOS app

@@ -225,6 +225,103 @@
         }
       }
     },
+    "/titles/discover": {
+      "get": {
+        "tags": [
+          "titles"
+        ],
+        "summary": "Discover Titles",
+        "description": "Search titles already in the local catalog by meaning and by keywords.\n\nUnlike /titles/search it never calls TMDB or IGDB: it ranks what the catalog holds.",
+        "operationId": "discover_titles",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "What you're looking for, by name or description: \"space opera with giant worms\", \"juego de granjas relajante\"",
+              "title": "Q"
+            },
+            "description": "What you're looking for, by name or description: \"space opera with giant worms\", \"juego de granjas relajante\""
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TitleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omit to search everything",
+              "title": "Type"
+            },
+            "description": "Omit to search everything"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SearchMode",
+              "description": "hybrid combines both methods",
+              "default": "hybrid"
+            },
+            "description": "hybrid combines both methods"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoverResult"
+                  },
+                  "title": "Response Discover Titles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/titles/{title_id}": {
       "get": {
         "tags": [
@@ -793,6 +890,33 @@
         ],
         "title": "CatalogSource"
       },
+      "DiscoverResult": {
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/TitleRead"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Reciprocal Rank Fusion score: higher is more relevant"
+          },
+          "matched_by": {
+            "items": {
+              "$ref": "#/components/schemas/SearchMethod"
+            },
+            "type": "array",
+            "title": "Matched By",
+            "description": "Which searches found this title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "score",
+          "matched_by"
+        ],
+        "title": "DiscoverResult"
+      },
       "EntryCreate": {
         "properties": {
           "title_id": {
@@ -1200,6 +1324,23 @@
           "password"
         ],
         "title": "RegisterRequest"
+      },
+      "SearchMethod": {
+        "type": "string",
+        "enum": [
+          "keyword",
+          "semantic"
+        ],
+        "title": "SearchMethod"
+      },
+      "SearchMode": {
+        "type": "string",
+        "enum": [
+          "hybrid",
+          "semantic",
+          "keyword"
+        ],
+        "title": "SearchMode"
       },
       "StatsRead": {
         "properties": {

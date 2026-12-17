@@ -1,9 +1,10 @@
 import uuid
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import CatalogSource, TitleType
+from app.services.search import SearchMethod
 
 
 class TitleDetails(BaseModel):
@@ -38,3 +39,9 @@ class TitleRead(TitleSummary):
     platforms: list[str]
     runtime_minutes: int | None
     details: TitleDetails
+
+
+class DiscoverResult(BaseModel):
+    title: TitleRead
+    score: float = Field(description="Reciprocal Rank Fusion score: higher is more relevant")
+    matched_by: list[SearchMethod] = Field(description="Which searches found this title")

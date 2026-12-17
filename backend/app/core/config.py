@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     igdb_client_id: str = ""
     igdb_client_secret: str = ""
 
+    # Local embeddings (fastembed / ONNX). Multilingual, so Spanish queries match English
+    # overviews. Changing the model re-embeds every title (scripts/embed_titles.py).
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    # Where the model is downloaded (~220 MB) the first time it's used. Gitignored.
+    embedding_cache_dir: str = ".cache/fastembed"
+
 
 @lru_cache
 def get_settings() -> Settings:

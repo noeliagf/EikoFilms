@@ -1,9 +1,13 @@
 """In-memory catalog so API tests never call TMDB or IGDB."""
 
+import math
+import re
+import zlib
 from datetime import date
 
 from app.catalog.base import CatalogError, CatalogItem
 from app.catalog.registry import Catalog
+from app.embeddings import EMBEDDING_DIM
 from app.models import CatalogSource, TitleType
 
 
@@ -26,6 +30,9 @@ class FakeProvider:
             raise CatalogError("provider down")
         q = query.lower()
         return [i for i in self.items if i.type is type and q in i.title.lower()][:limit]
+
+    async def popular(self, type: TitleType, page: int) -> list[CatalogItem]:
+        return [i for i in self.items if i.type is type] if page == 1 else []
 
     async def get_details(self, external_id: str, type: TitleType) -> CatalogItem:
         self.detail_calls += 1
@@ -83,3 +90,35 @@ def build_fake_catalog() -> tuple[Catalog, FakeProvider, FakeProvider]:
         ],
     )
     return Catalog([tmdb, igdb]), tmdb, igdb
+
+
+class FakeEmbedder:
+    """Deterministic stand-in for the model: a bag of words hashed into the vector.
+
+    Texts that share words end up close; unrelated ones far apart. Enough to test the
+    search plumbing without downloading a model. Synonyms or Spanish don't match here:
+    that's what the real-model evaluation (evals/search) measures.
+    """
+
+    model_name = "fake-bag-of-words"
+
+    def __init__(self) -> None:
+        self.documents_embedded = 0
+        self.queries: list[str] = []
+
+    @staticmethod
+    def _vector(text: str) -> list[float]:
+        vector = [0.0] * EMBEDDING_DIM
+        for word in re.findall(r"[a-z0-9]+", text.lower()):
+            if len(word) > 2:
+                vector[zlib.crc32(word.encode()) % EMBEDDING_DIM] += 1.0
+        norm = math.sqrt(sum(v * v for v in vector)) or 1.0
+        return [v / norm for v in vector]
+
+    async def embed_documents(self, texts) -> list[list[float]]:
+        self.documents_embedded += len(texts)
+        return [self._vector(t) for t in texts]
+
+    async def embed_query(self, text: str) -> list[float]:
+        self.queries.append(text)
+        return self._vector(text)
