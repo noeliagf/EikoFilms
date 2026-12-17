@@ -15,6 +15,8 @@ import io.github.noeliagf.eikofilms.data.network.ApiException
 import io.github.noeliagf.eikofilms.data.repository.AuthRepository
 import io.github.noeliagf.eikofilms.data.repository.CatalogRepository
 import io.github.noeliagf.eikofilms.data.repository.DiaryRepository
+import io.github.noeliagf.eikofilms.data.repository.WatchlistRepository
+import io.github.noeliagf.eikofilms.api.models.WatchlistItemRead
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,9 +42,9 @@ fun title(name: String, type: TitleType = TitleType.MOVIE) = TitleRead(
     details = TitleDetails(),
 )
 
-fun entry(name: String) = EntryRead(
+fun entry(name: String, type: TitleType = TitleType.MOVIE) = EntryRead(
     id = UUID.randomUUID(),
-    title = TitleSummary(UUID.randomUUID(), TitleType.MOVIE, name, 2021, null),
+    title = TitleSummary(UUID.randomUUID(), type, name, 2021, null),
     status = EntryStatus.COMPLETED, startedOn = null, finishedOn = null, rating = 8, review = null,
     platform = null, hoursPlayed = null, createdAt = OffsetDateTime.now(), updatedAt = OffsetDateTime.now(),
 )
@@ -81,18 +83,53 @@ class FakeCatalogRepository : CatalogRepository {
 
 class FakeDiaryRepository(var entries: MutableList<EntryRead> = mutableListOf()) : DiaryRepository {
     var failDelete = false
+    var failCreate = false
+    val created = mutableListOf<EntryCreate>()
+    val listCalls = mutableListOf<Pair<TitleType?, Int>>()
 
     override suspend fun list(type: TitleType?, status: EntryStatus?, offset: Int, limit: Int): Result<EntryPage> {
-        val page = entries.drop(offset).take(limit)
-        return Result.success(EntryPage(page, entries.size, limit, offset))
+        listCalls += type to offset
+        val matching = entries.filter { type == null || it.title.type == type }
+        return Result.success(EntryPage(matching.drop(offset).take(limit), matching.size, limit, offset))
     }
 
-    override suspend fun create(entry: EntryCreate) = Result.failure<EntryRead>(NotImplementedError())
+    override suspend fun create(entry: EntryCreate): Result<EntryRead> {
+        if (failCreate) return Result.failure(ApiException(422, "Rating must be between 1 and 10"))
+        created += entry
+        return Result.success(entry("created"))
+    }
     override suspend fun update(id: UUID, update: EntryUpdate) = Result.failure<EntryRead>(NotImplementedError())
 
     override suspend fun delete(id: UUID): Result<Unit> {
         if (failDelete) return Result.failure(ApiException(500, "Server error"))
         entries.removeAll { it.id == id }
+        return Result.success(Unit)
+    }
+}
+
+fun watchlistItem(name: String, note: String? = null) = WatchlistItemRead(
+    title = TitleSummary(UUID.randomUUID(), TitleType.SERIES, name, 2022, null),
+    priority = 0, note = note, addedAt = OffsetDateTime.now(),
+)
+
+class FakeWatchlistRepository(val items: MutableList<WatchlistItemRead> = mutableListOf()) : WatchlistRepository {
+    var failList = false
+    var failRemove = false
+    val added = mutableListOf<UUID>()
+
+    override suspend fun list(): Result<List<WatchlistItemRead>> =
+        if (failList) Result.failure(ApiException(503, "Server unavailable")) else Result.success(items.toList())
+
+    override suspend fun add(titleId: UUID): Result<WatchlistItemRead> {
+        added += titleId
+        val item = WatchlistItemRead(TitleSummary(titleId, TitleType.MOVIE, "added", 2021, null), 0, null, OffsetDateTime.now())
+        items += item
+        return Result.success(item)
+    }
+
+    override suspend fun remove(titleId: UUID): Result<Unit> {
+        if (failRemove) return Result.failure(ApiException(500, "Server error"))
+        items.removeAll { it.title.id == titleId }
         return Result.success(Unit)
     }
 }

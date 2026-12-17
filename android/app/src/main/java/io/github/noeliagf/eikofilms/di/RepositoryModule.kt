@@ -1,6 +1,8 @@
 package io.github.noeliagf.eikofilms.di
 
 import dagger.Binds
+import io.github.noeliagf.eikofilms.data.auth.TokenSource
+import io.github.noeliagf.eikofilms.data.auth.TokenStore
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -21,4 +23,5 @@ abstract class RepositoryModule {
     @Binds abstract fun catalog(impl: CatalogRepositoryImpl): CatalogRepository
     @Binds abstract fun diary(impl: DiaryRepositoryImpl): DiaryRepository
     @Binds abstract fun watchlist(impl: WatchlistRepositoryImpl): WatchlistRepository
+    @Binds abstract fun tokens(impl: TokenStore): TokenSource
 }

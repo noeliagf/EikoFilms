@@ -1,6 +1,6 @@
 package io.github.noeliagf.eikofilms.data.network
 
-import io.github.noeliagf.eikofilms.data.auth.TokenStore
+import io.github.noeliagf.eikofilms.data.auth.TokenSource
 import io.github.noeliagf.eikofilms.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -14,7 +14,7 @@ import javax.inject.Inject
  * forget it, and the app goes back to the login screen.
  */
 class AuthInterceptor @Inject constructor(
-    private val tokenStore: TokenStore,
+    private val tokenStore: TokenSource,
     @ApplicationScope private val scope: CoroutineScope,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {

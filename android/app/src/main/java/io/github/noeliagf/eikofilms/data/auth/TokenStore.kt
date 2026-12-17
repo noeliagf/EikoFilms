@@ -38,11 +38,17 @@ private val ASSOCIATED_DATA = "eikofilms-access-token".toByteArray()
  * key that lives in the Android Keystore, in hardware when the device has it, and can never
  * be read out of it. Without the device, the stored token is useless.
  */
+/** What the HTTP layer needs from the token storage; an interface so it can be faked in tests. */
+interface TokenSource {
+    fun currentToken(): String?
+    suspend fun clear()
+}
+
 @Singleton
 class TokenStore @Inject constructor(
     @ApplicationContext private val context: Context,
     @ApplicationScope scope: CoroutineScope,
-) {
+) : TokenSource {
     private val aead: Aead by lazy {
         AeadConfig.register()
         AndroidKeysetManager.Builder()
@@ -61,14 +67,14 @@ class TokenStore @Inject constructor(
         .stateIn(scope, SharingStarted.Eagerly, Session.Loading)
 
     /** Synchronous read for the HTTP interceptor. */
-    fun currentToken(): String? = (session.value as? Session.LoggedIn)?.token
+    override fun currentToken(): String? = (session.value as? Session.LoggedIn)?.token
 
     suspend fun save(token: String) {
         val encrypted = Base64.getEncoder().encodeToString(aead.encrypt(token.toByteArray(), ASSOCIATED_DATA))
         context.authDataStore.edit { it[TOKEN_KEY] = encrypted }
     }
 
-    suspend fun clear() {
+    override suspend fun clear() {
         context.authDataStore.edit { it.remove(TOKEN_KEY) }
     }
 
