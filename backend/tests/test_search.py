@@ -11,6 +11,7 @@ from app.models import Title, TitleType
 from app.services.catalog import upsert_titles
 from app.services.embeddings import embed_all, embed_titles, embedding_text
 from app.services.search import SearchMethod, reciprocal_rank_fusion
+from tests.conftest import find_title
 from tests.fakes import FakeEmbedder, item
 
 CATALOG = [
@@ -199,3 +200,99 @@ async def test_discover_is_not_mistaken_for_a_title_id(client, auth):
     # /titles/{title_id} is declared after /titles/discover: the literal path must win.
     response = await client.get("/titles/discover", params={"q": "x"}, headers=auth)
     assert response.status_code == 200
+
+
+# --- Edge cases ---------------------------------------------------------------------------
+
+
+async def test_backfill_walks_every_batch(session_factory, embedder: FakeEmbedder):
+    async with session_factory() as session:
+        await upsert_titles(session, CATALOG)
+        assert await embed_all(session, embedder, batch_size=3) == 4
+        assert await embed_all(session, embedder, batch_size=3) == 0
+    assert embedder.documents_embedded == 4
+
+
+async def test_details_reembed_the_title(client, auth, session_factory, tmdb):
+    dune = await find_title(client, auth, "dune", "movie")
+    async with session_factory() as session:
+        before = await session.scalar(
+            select(Title.embedding_hash).where(Title.id == uuid.UUID(dune["id"]))
+        )
+
+    # The details add a director and a genre: the description changes.
+    response = await client.get(f"/titles/{dune['id']}", headers=auth)
+    assert response.status_code == 200
+
+    async with session_factory() as session:
+        title = await session.get(Title, uuid.UUID(dune["id"]))
+        assert title.embedding_hash != before
+        assert "By Denis Villeneuve." in embedding_text(title)
+
+
+@pytest.mark.parametrize(
+    "q",
+    [
+        '"the martian" -arrival',  # web search syntax: phrase and exclusion
+        "mars OR chicago",
+        "& | ! : * ( ) ' \\",  # tsquery operators must not reach PostgreSQL raw
+        "the of and",  # only stop words: the keyword search has nothing to look for
+        "🚀🪐",
+        "astronauta en marte",
+    ],
+)
+async def test_odd_queries_never_fail(client, auth, catalog, q):
+    for mode in ("hybrid", "keyword", "semantic"):
+        await discover(client, auth, q, mode=mode)  # asserts 200
+
+
+async def test_web_search_syntax_excludes_words(client, auth, catalog):
+    results = await discover(client, auth, "aliens or chef -chicago", mode="keyword")
+    assert names(results) == ["Arrival"]
+
+
+async def test_query_is_trimmed(client, auth, catalog, embedder):
+    await discover(client, auth, "   mars  ", mode="semantic")
+    assert embedder.queries == ["mars"]
+
+
+async def test_type_filter_applies_to_both_methods(client, auth, catalog):
+    for mode in ("keyword", "semantic", "hybrid"):
+        results = await discover(client, auth, "drama chicago aliens", type="movie", mode=mode)
+        assert {r["title"]["type"] for r in results} <= {"movie"}, mode
+
+
+async def test_results_carry_the_full_title(client, auth, catalog):
+    [first, *_] = await discover(client, auth, "stardew valley")
+    title = first["title"]
+    assert title["id"] == str(catalog["Stardew Valley"])
+    assert title["genres"] == ["Simulator", "Role-playing (RPG)"]
+    assert 0 < first["score"] <= 2 / 61
+
+
+async def test_keyword_type_filter(client, auth, catalog):
+    # "grow" is in The Martian (movie) and Stardew Valley (game) overviews.
+    assert set(names(await discover(client, auth, "grow", mode="keyword"))) == {
+        "The Martian",
+        "Stardew Valley",
+    }
+    assert names(await discover(client, auth, "grow", mode="keyword", type="game")) == [
+        "Stardew Valley"
+    ]
+
+
+async def test_semantic_type_filter(client, auth, catalog):
+    results = await discover(client, auth, "grow", mode="semantic", type="series")
+    assert names(results) == ["The Bear"]
+
+
+async def test_keyword_ranks_title_matches_above_overview_matches(
+    client, auth, catalog, session_factory
+):
+    async with session_factory() as session:
+        await upsert_titles(session, [item("9", TitleType.MOVIE, "Mars Express")])
+    # "Mars" is in The Martian's overview (weight B) but in Mars Express's title (weight A).
+    assert names(await discover(client, auth, "mars", mode="keyword")) == [
+        "Mars Express",
+        "The Martian",
+    ]

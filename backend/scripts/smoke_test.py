@@ -131,6 +131,22 @@ async def main(base_url: str) -> int:
         def top_is(expected: str):
             return lambda b: b and b[0]["title"] == expected
 
+        def top_is_t(expected: str):  # for /titles/discover, where results wrap the title
+            return lambda b: b and b[0]["title"]["title"] == expected
+
+        queries_for_discover = [
+            "time travel",
+            "zombies",
+            "space marines",
+            "pirates",
+            "detective in london",
+            "farm",
+            "boxing",
+            "vampires",
+            "robots",
+            "ocean",
+        ]
+
         expect("no token → 401", await api.get("/titles/search", params={"q": "dune"}), 401)
         expect("empty q → 422", await search(""), 422)
         expect("missing q → 422", await api.get("/titles/search", headers=auth), 422)
@@ -234,7 +250,9 @@ async def main(base_url: str) -> int:
         warm_ms = (time.perf_counter() - t0) * 1000
         check(
             f"details cached (cold {cold_ms:.0f} ms → warm {warm_ms:.0f} ms)",
-            warm_ms < cold_ms,
+            # On a database where an earlier run already cached it, both calls are local:
+            # then only check the second one is fast too (timing noise is a few ms).
+            warm_ms < cold_ms or warm_ms < 100,
             (cold_ms, warm_ms),
         )
         expect(
@@ -530,6 +548,91 @@ async def main(base_url: str) -> int:
         expect("DELETE entry → 204", await api.delete(m, headers=auth), 204)
         expect("GET deleted entry → 404", await api.get(m, headers=auth), 404)
 
+        # ---------------------------------------------------------------- discover
+        start("Discover (hybrid search, real model; needs scripts/seed_catalog.py)")
+
+        async def discover(q: str, **params) -> httpx.Response:
+            return await api.get("/titles/discover", params={"q": q, **params}, headers=auth)
+
+        def found_in(expected: str, k: int):
+            return lambda b: expected in [r["title"]["title"] for r in b[:k]]
+
+        expect("no token → 401", await api.get("/titles/discover", params={"q": "mars"}), 401)
+        expect("empty q → 422", await discover(""), 422)
+        expect("q longer than 300 → 422", await discover("a" * 301), 422)
+        expect("limit 51 → 422", await discover("mars", limit=51), 422)
+        expect("unknown mode → 422", await discover("mars", mode="magic"), 422)
+        expect(
+            "by name: 'blade runner'", await discover("blade runner"), 200, top_is_t("Blade Runner")
+        )
+        expect(
+            "by description: stranded astronaut → The Martian in top 5",
+            await discover("astronaut stranded alone on mars has to grow food"),
+            200,
+            found_in("The Martian", 5),
+        )
+        expect(
+            "in Spanish: 'juego relajante de cultivar una granja' → Stardew Valley",
+            await discover("juego relajante de cultivar una granja"),
+            200,
+            top_is_t("Stardew Valley"),
+        )
+        expect(
+            "type=game only returns games",
+            await discover("space adventure", type="game", limit=20),
+            200,
+            lambda b: b and {r["title"]["type"] for r in b} == {"game"},
+        )
+        expect(
+            "mode=keyword: only keyword matches",
+            await discover("zelda", mode="keyword"),
+            200,
+            lambda b: b and all(r["matched_by"] == ["keyword"] for r in b),
+        )
+        expect(
+            "mode=semantic finds descriptions keywords can't",
+            await discover("a hacker learns reality is a simulation", mode="semantic"),
+            200,
+            found_in("The Matrix", 5),
+        )
+        expect(
+            "hybrid: scores descending, title found by both methods first",
+            await discover("breaking bad"),
+            200,
+            lambda b: (
+                [r["score"] for r in b] == sorted((r["score"] for r in b), reverse=True)
+                and b[0]["matched_by"] == ["keyword", "semantic"]
+            ),
+        )
+        expect(
+            "query with operators doesn't break full-text search",
+            await discover('"the martian" -arrival & | ! :*'),
+            200,
+        )
+        t0 = time.perf_counter()
+        await discover("heist movie with a crew of thieves")
+        discover_ms = (time.perf_counter() - t0) * 1000
+        check(f"warm discover under 500 ms ({discover_ms:.0f} ms)", discover_ms < 500, discover_ms)
+
+        # A title cached by /titles/search becomes semantically findable once embedded.
+        await search("tunic", "game")
+        embedded = False
+        for _ in range(30):
+            r = await discover("tunic", type="game", mode="semantic", limit=5)
+            if r.status_code == 200 and found_in("Tunic", 5)(r.json()):
+                embedded = True
+                break
+            await asyncio.sleep(1)
+        check("title from /titles/search is embedded in the background", embedded)
+
+        responses = await asyncio.gather(*(discover(q) for q in queries_for_discover))
+        codes = [r.status_code for r in responses]
+        check(
+            "10 simultaneous discover queries all succeed",
+            codes.count(200) == 10,
+            f"status codes: {codes}",
+        )
+
         # ------------------------------------------------------------- concurrency
         start("Load")
         queries = [
@@ -568,7 +671,7 @@ async def main(base_url: str) -> int:
             await api.get("/openapi.json"),
             200,
             lambda b: (
-                {"search_titles", "create_entry", "get_my_stats"}
+                {"search_titles", "discover_titles", "create_entry", "get_my_stats"}
                 <= {op["operationId"] for p in b["paths"].values() for op in p.values()}
             ),
         )
