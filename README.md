@@ -87,7 +87,7 @@ Requirements: Android Studio (it bundles the JDK and the Android SDK). Minimum A
 adb reverse tcp:8000 tcp:8000   # the device's localhost:8000 → your Mac's API; repeat per boot
 cd android
 ./gradlew installDebug          # or open android/ in Android Studio and press Run
-./gradlew testDebugUnitTest     # ViewModel and networking unit tests
+./gradlew testDebugUnitTest     # unit tests + Compose UI tests (Robolectric, no emulator)
 ```
 
 The app talks to `http://localhost:8000/` by default; build with `-PapiBaseUrl=<url>` to point it
