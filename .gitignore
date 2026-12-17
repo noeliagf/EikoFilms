@@ -29,3 +29,6 @@ ios/build/
 ios/DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# Downloaded embedding models
+backend/.cache/

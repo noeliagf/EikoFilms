@@ -41,6 +41,10 @@ class CatalogProvider(Protocol):
 
     async def get_details(self, external_id: str, type: TitleType) -> CatalogItem: ...
 
+    async def popular(self, type: TitleType, page: int) -> list[CatalogItem]:
+        """Well-known titles, most popular first; used to seed the local catalog."""
+        ...
+
 
 def parse_date(value: str | None) -> date | None:
     if not value:

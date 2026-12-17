@@ -47,9 +47,22 @@ class TmdbProvider:
 
     async def search(self, query: str, type: TitleType, limit: int = 10) -> list[CatalogItem]:
         data = await self._get(f"/search/{_PATHS[type]}", query=query, include_adult="false")
+        return await self._parse_list(data.get("results", [])[:limit], type)
+
+    async def popular(self, type: TitleType, page: int = 1) -> list[CatalogItem]:
+        # Odd pages from "popular" (what people watch now), even ones from "top_rated"
+        # (classics): a seed catalog with both recent and well-known titles.
+        list_name = "popular" if page % 2 else "top_rated"
+        data = await self._get(f"/{_PATHS[type]}/{list_name}", page=(page + 1) // 2)
+        return await self._parse_list(data.get("results", []), type)
+
+    async def _parse_list(
+        self, results: list[dict[str, Any]], type: TitleType
+    ) -> list[CatalogItem]:
+        """List endpoints only carry genre ids: map them to names."""
         genre_names = await self._genre_names(type)
         items = []
-        for raw in data.get("results", [])[:limit]:
+        for raw in results:
             item = self._parse(raw, type)
             item.genres = [genre_names[g] for g in raw.get("genre_ids", []) if g in genre_names]
             items.append(item)

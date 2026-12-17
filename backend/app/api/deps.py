@@ -4,11 +4,12 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.catalog.registry import Catalog
 from app.core.security import decode_access_token
-from app.db.session import get_session
+from app.db.session import SessionLocal, get_session
+from app.embeddings import Embedder
 from app.models import User
 from app.services import auth as auth_service
 
@@ -47,3 +48,19 @@ def get_catalog(request: Request) -> Catalog:
 
 
 CatalogDep = Annotated[Catalog, Depends(get_catalog)]
+
+
+def get_embedder(request: Request) -> Embedder:
+    """The embedding model, created once at startup and loaded on first use."""
+    return request.app.state.embedder
+
+
+EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
+
+
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """For work that outlives the request (background tasks open their own session)."""
+    return SessionLocal
+
+
+SessionFactoryDep = Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)]

@@ -1,0 +1,42 @@
+{"query": "blade runner", "kind": "name", "expected": [{"type": "movie", "title": "Blade Runner", "year": 1982}]}
+{"query": "interstellar", "kind": "name", "expected": [{"type": "movie", "title": "Interstellar", "year": 2014}]}
+{"query": "breaking bad", "kind": "name", "expected": [{"type": "series", "title": "Breaking Bad", "year": 2008}]}
+{"query": "hollow knight", "kind": "name", "expected": [{"type": "game", "title": "Hollow Knight", "year": 2017}]}
+{"query": "witcher 3", "kind": "name", "expected": [{"type": "game", "title": "The Witcher 3: Wild Hunt", "year": 2015}]}
+{"query": "stranger things", "kind": "name", "expected": [{"type": "series", "title": "Stranger Things", "year": 2016}]}
+{"query": "spirited away", "kind": "name", "expected": [{"type": "movie", "title": "Spirited Away", "year": 2001}]}
+{"query": "red dead redemption 2", "kind": "name", "expected": [{"type": "game", "title": "Red Dead Redemption 2", "year": 2018}]}
+{"query": "the godfather", "kind": "name", "expected": [{"type": "movie", "title": "The Godfather", "year": 1972}]}
+{"query": "chernobyl", "kind": "name", "expected": [{"type": "series", "title": "Chernobyl", "year": 2019}]}
+{"query": "a hacker discovers that reality is a computer simulation", "kind": "description", "expected": [{"type": "movie", "title": "The Matrix", "year": 1999}]}
+{"query": "thieves who steal secrets by entering people's dreams", "kind": "description", "expected": [{"type": "movie", "title": "Inception", "year": 2010}]}
+{"query": "astronaut stranded alone on mars has to grow food to survive", "kind": "description", "expected": [{"type": "movie", "title": "The Martian", "year": 2015}]}
+{"query": "linguist tries to talk to aliens whose ships land around the world", "kind": "description", "expected": [{"type": "movie", "title": "Arrival", "year": 2016}]}
+{"query": "a man discovers his whole life is a reality tv show", "kind": "description", "expected": [{"type": "movie", "title": "The Truman Show", "year": 1998}]}
+{"query": "weatherman lives the same day over and over", "kind": "description", "expected": [{"type": "movie", "title": "Groundhog Day", "year": 1993}]}
+{"query": "poor family cons their way into working for a rich household", "kind": "description", "expected": [{"type": "movie", "title": "Parasite", "year": 2019}]}
+{"query": "dinosaurs brought back to life in an island theme park", "kind": "description", "expected": [{"type": "movie", "title": "Jurassic Park", "year": 1993}]}
+{"query": "teenager travels back in time in a car invented by a scientist", "kind": "description", "expected": [{"type": "movie", "title": "Back to the Future", "year": 1985}]}
+{"query": "chemistry teacher with cancer starts making drugs", "kind": "description", "expected": [{"type": "series", "title": "Breaking Bad", "year": 2008}]}
+{"query": "office workers whose memories are split between work and home", "kind": "description", "expected": [{"type": "series", "title": "Severance", "year": 2022}]}
+{"query": "kids in a small town face a monster from another dimension", "kind": "description", "expected": [{"type": "series", "title": "Stranger Things", "year": 2016}]}
+{"query": "noble families fight for the iron throne while winter comes", "kind": "description", "expected": [{"type": "series", "title": "Game of Thrones", "year": 2011}]}
+{"query": "deadly children's games for cash prize debtors", "kind": "description", "expected": [{"type": "series", "title": "Squid Game", "year": 2021}]}
+{"query": "smuggler escorts a girl across a world ravaged by fungus infection", "kind": "description", "expected": [{"type": "series", "title": "The Last of Us", "year": 2023}, {"type": "game", "title": "The Last of Us", "year": 2013}]}
+{"query": "relaxing game about running a farm and befriending villagers", "kind": "description", "expected": [{"type": "game", "title": "Stardew Valley", "year": 2016}]}
+{"query": "puzzle game with a portal gun and a sarcastic AI", "kind": "description", "expected": [{"type": "game", "title": "Portal 2", "year": 2011}]}
+{"query": "climb a mountain platformer about anxiety", "kind": "description", "expected": [{"type": "game", "title": "Celeste", "year": 2018}]}
+{"query": "escape from the underworld as the son of hades roguelike", "kind": "description", "expected": [{"type": "game", "title": "Hades", "year": 2020}]}
+{"query": "monster hunter for hire searching for his adopted daughter", "kind": "description", "expected": [{"type": "game", "title": "The Witcher 3: Wild Hunt", "year": 2015}]}
+{"query": "cowboy outlaw gang in the dying wild west", "kind": "description", "expected": [{"type": "game", "title": "Red Dead Redemption 2", "year": 2018}]}
+{"query": "open world adventure where a hero wakes up to save hyrule", "kind": "description", "expected": [{"type": "game", "title": "The Legend of Zelda: Breath of the Wild", "year": 2017}]}
+{"query": "un niño descubre que es mago y va a una escuela de magia", "kind": "spanish", "expected": [{"type": "movie", "title": "Harry Potter and the Philosopher's Stone", "year": 2001}]}
+{"query": "pez payaso busca a su hijo perdido en el océano", "kind": "spanish", "expected": [{"type": "movie", "title": "Finding Nemo", "year": 2003}]}
+{"query": "juguetes que cobran vida cuando nadie los ve", "kind": "spanish", "expected": [{"type": "movie", "title": "Toy Story", "year": 1995}]}
+{"query": "un tiburón aterroriza una playa", "kind": "spanish", "expected": [{"type": "movie", "title": "Jaws", "year": 1975}]}
+{"query": "un profesor de química con cáncer fabrica drogas", "kind": "spanish", "expected": [{"type": "series", "title": "Breaking Bad", "year": 2008}]}
+{"query": "explosión de una central nuclear soviética", "kind": "spanish", "expected": [{"type": "series", "title": "Chernobyl", "year": 2019}]}
+{"query": "niños de un pueblo enfrentan monstruos de otra dimensión", "kind": "spanish", "expected": [{"type": "series", "title": "Stranger Things", "year": 2016}]}
+{"query": "juego relajante de cultivar una granja", "kind": "spanish", "expected": [{"type": "game", "title": "Stardew Valley", "year": 2016}]}
+{"query": "juego de plataformas sobre escalar una montaña", "kind": "spanish", "expected": [{"type": "game", "title": "Celeste", "year": 2018}]}
+{"query": "bichos en un reino subterráneo en ruinas", "kind": "spanish", "expected": [{"type": "game", "title": "Hollow Knight", "year": 2017}]}
