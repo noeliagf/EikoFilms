@@ -96,6 +96,11 @@ async def chat(
     # Earlier turns go back as plain text. That's allowed with thinking models: dropping all
     # earlier thinking keeps the conversation valid. Within this question, Claude's turns are
     # appended whole (thinking and tool_use blocks included), never edited.
+    # A client that cut an old conversation to the last 30 messages can start it with a reply:
+    # drop those, so Claude sees it open with the user. The last message is the user's (checked
+    # by ChatRequest), so something is always left.
+    while history[0].role == "assistant":
+        history = history[1:]
     messages: list[dict[str, Any]] = [{"role": m.role, "content": m.content} for m in history]
     trace: list[ToolCall] = []
     # Stable bytes first (tools, then system): they're cached between requests.

@@ -63,7 +63,9 @@ async def list_entries(
     )
     entries = await session.scalars(
         base.options(selectinload(DiaryEntry.title))
-        .order_by(activity_date.desc(), DiaryEntry.created_at.desc())
+        # The id breaks ties (entries logged in one transaction share created_at): without it
+        # the order changes between queries, and pages can repeat or skip entries.
+        .order_by(activity_date.desc(), DiaryEntry.created_at.desc(), DiaryEntry.id.desc())
         .limit(limit)
         .offset(offset)
     )
