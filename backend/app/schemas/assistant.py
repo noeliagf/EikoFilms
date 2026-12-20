@@ -39,3 +39,19 @@ class ChatResponse(BaseModel):
     reply: str
     recommendations: list[Recommendation]
     tool_calls: list[ToolCall]
+
+
+class AssistantUsage(BaseModel):
+    """Your questions to the assistant so far, from assistant_logs."""
+
+    questions: int
+    answered: int
+    average_latency_ms: int | None
+    p95_latency_ms: int | None
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    total_cost_usd: float
+    average_cost_usd: float | None = Field(
+        description="Per question, over the questions whose model has a known price."
+    )

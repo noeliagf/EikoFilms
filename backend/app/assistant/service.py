@@ -4,22 +4,28 @@
 2. If Claude asks for tools (stop_reason "tool_use"), run them here and send the results back.
 3. Repeat until Claude gives its final answer (stop_reason "end_turn"): JSON with the reply and
    the recommended title ids, which are checked against the database before returning.
+
+Every question, answered or not, leaves a row in assistant_logs: tokens, latency and cost.
 """
 
 import json
 import logging
+import time
 import uuid
+from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import anthropic
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 
+from app.assistant import pricing
 from app.assistant.prompts import ANSWER_SCHEMA, SYSTEM_PROMPT
 from app.assistant.tools import HANDLERS, TOOL_SCHEMAS, ToolContext, ToolInputError
 from app.core.config import Settings
-from app.models import Title
+from app.models import AssistantLog, Title
 from app.schemas.assistant import ChatMessage, ChatResponse, Recommendation, ToolCall
 from app.schemas.title import TitleRead
 from app.services.errors import DomainError
@@ -42,6 +48,45 @@ class _Answer(BaseModel):
 
     reply: str
     recommendations: list[_Rec]
+
+
+@dataclass
+class _Usage:
+    """What one question used, added up over every call to Claude."""
+
+    models: list[str] = field(default_factory=list)
+    steps: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    cost_usd: Decimal | None = Decimal(0)
+
+    def add(self, response: Any, requested_model: str) -> None:
+        self.steps += 1
+        model = getattr(response, "model", None) or requested_model
+        if model not in self.models:
+            self.models.append(model)
+        usage = getattr(response, "usage", None)
+        counts = [
+            getattr(usage, name, None) or 0
+            for name in (
+                "input_tokens",
+                "output_tokens",
+                "cache_read_input_tokens",
+                "cache_creation_input_tokens",
+            )
+        ]
+        self.input_tokens += counts[0]
+        self.output_tokens += counts[1]
+        self.cache_read_tokens += counts[2]
+        self.cache_write_tokens += counts[3]
+        step_cost = pricing.cost(model, *counts)
+        if step_cost is None:
+            logger.warning("No price for model %s: the question's cost is left unknown", model)
+        self.cost_usd = (
+            None if self.cost_usd is None or step_cost is None else self.cost_usd + step_cost
+        )
 
 
 def _text_of(content) -> str:
@@ -93,6 +138,57 @@ async def chat(
     ctx: ToolContext,
     history: list[ChatMessage],
 ) -> ChatResponse:
+    usage, trace = _Usage(), []
+    outcome = "error"
+    started = time.perf_counter()
+    try:
+        response = await _answer(claude, settings, ctx, history, usage, trace)
+        outcome = "refused" if response.reply == REFUSAL_REPLY else "answered"
+        return response
+    finally:
+        await _log(ctx, settings, usage, len(trace), outcome, time.perf_counter() - started)
+
+
+async def _log(
+    ctx: ToolContext,
+    settings: Settings,
+    usage: _Usage,
+    tool_calls: int,
+    outcome: str,
+    seconds: float,
+) -> None:
+    """Saved even when the question failed: a failure still cost tokens and time. A logging
+    problem is never the user's problem, so it's reported and swallowed."""
+    try:
+        ctx.session.add(
+            AssistantLog(
+                user_id=ctx.user_id,
+                model=",".join(usage.models) or settings.assistant_model,
+                outcome=outcome,
+                steps=usage.steps,
+                tool_calls=tool_calls,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+                cache_read_tokens=usage.cache_read_tokens,
+                cache_write_tokens=usage.cache_write_tokens,
+                latency_ms=round(seconds * 1000),
+                cost_usd=usage.cost_usd if usage.steps else Decimal(0),
+            )
+        )
+        await ctx.session.commit()
+    except Exception:
+        logger.exception("Could not save the assistant log")
+        await ctx.session.rollback()
+
+
+async def _answer(
+    claude: Any,
+    settings: Settings,
+    ctx: ToolContext,
+    history: list[ChatMessage],
+    usage: _Usage,
+    trace: list[ToolCall],
+) -> ChatResponse:
     # Earlier turns go back as plain text. That's allowed with thinking models: dropping all
     # earlier thinking keeps the conversation valid. Within this question, Claude's turns are
     # appended whole (thinking and tool_use blocks included), never edited.
@@ -102,7 +198,6 @@ async def chat(
     while history[0].role == "assistant":
         history = history[1:]
     messages: list[dict[str, Any]] = [{"role": m.role, "content": m.content} for m in history]
-    trace: list[ToolCall] = []
     # Stable bytes first (tools, then system): they're cached between requests.
     system = f"{SYSTEM_PROMPT}\n\nToday is {date.today().isoformat()}."
 
@@ -128,6 +223,7 @@ async def chat(
         except (anthropic.APIConnectionError, anthropic.APIStatusError) as exc:
             logger.error("Claude request failed: %s", exc)
             raise AssistantUnavailableError("The assistant is temporarily unavailable") from exc
+        usage.add(response, settings.assistant_model)
 
         if response.stop_reason == "refusal":
             return ChatResponse(reply=REFUSAL_REPLY, recommendations=[], tool_calls=trace)

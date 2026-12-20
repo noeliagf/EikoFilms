@@ -1017,10 +1017,113 @@
           }
         ]
       }
+    },
+    "/assistant/usage": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "My Usage",
+        "description": "How many questions you've asked the assistant, how long they took and what they cost.",
+        "operationId": "my_usage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantUsage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AssistantUsage": {
+        "properties": {
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "average_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Latency Ms"
+          },
+          "p95_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Latency Ms"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cache_read_tokens": {
+            "type": "integer",
+            "title": "Cache Read Tokens"
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "title": "Total Cost Usd"
+          },
+          "average_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost Usd",
+            "description": "Per question, over the questions whose model has a known price."
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "answered",
+          "average_latency_ms",
+          "p95_latency_ms",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "total_cost_usd",
+          "average_cost_usd"
+        ],
+        "title": "AssistantUsage",
+        "description": "Your questions to the assistant so far, from assistant_logs."
+      },
       "CatalogSource": {
         "type": "string",
         "enum": [
