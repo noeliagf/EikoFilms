@@ -5,6 +5,7 @@ import io.github.noeliagf.eikofilms.api.models.EntryPage
 import io.github.noeliagf.eikofilms.api.models.EntryRead
 import io.github.noeliagf.eikofilms.api.models.EntryStatus
 import io.github.noeliagf.eikofilms.api.models.EntryUpdate
+import io.github.noeliagf.eikofilms.api.models.HomeSection
 import io.github.noeliagf.eikofilms.api.models.TitleRead
 import io.github.noeliagf.eikofilms.api.models.TitleType
 import io.github.noeliagf.eikofilms.api.models.WatchlistItemRead
@@ -22,8 +23,13 @@ interface AuthRepository {
 }
 
 interface CatalogRepository {
+    /** By name, live from TMDB and IGDB. */
     suspend fun search(query: String, type: TitleType?): Result<List<TitleRead>>
+    /** By meaning ("cozy farming game"), over the titles the catalog already holds. */
+    suspend fun discover(query: String, type: TitleType?): Result<List<TitleRead>>
     suspend fun getTitle(id: UUID): Result<TitleRead>
+    suspend fun similar(id: UUID): Result<List<TitleRead>>
+    suspend fun home(): Result<List<HomeSection>>
 }
 
 interface DiaryRepository {

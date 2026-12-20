@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from app.api.routes import assistant, auth, entries, health, stats, titles, users, watchlist
+from app.api.routes import assistant, auth, entries, health, home, stats, titles, users, watchlist
 from app.assistant.service import AssistantUnavailableError
 from app.catalog.base import CatalogError
 from app.catalog.registry import build_catalog
@@ -60,7 +60,7 @@ app = FastAPI(
     generate_unique_id_function=_operation_id,
 )
 
-for router in (health, auth, users, titles, entries, watchlist, stats, assistant):
+for router in (health, auth, users, home, titles, entries, watchlist, stats, assistant):
     app.include_router(router.router)
 
 

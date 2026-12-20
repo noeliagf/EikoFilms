@@ -102,6 +102,18 @@ cd backend
 PYTHONPATH=. uv run python scripts/export_openapi.py
 ```
 
+Four tabs: **Home** (rows of posters: what you're in the middle of, your watchlist, "because you
+loved X" and what's popular), **Search** (by name against TMDB and IGDB, or by description against
+the local catalog, with suggestions before you type), **Diary** and **Watchlist**. Title pages show
+the public rating and a "More like this" row.
+
+For screenshots, create a demo account with a filled-in diary (needs a seeded catalog):
+
+```bash
+cd backend
+PYTHONPATH=. uv run python scripts/seed_demo_user.py   # screens@eikofilms.dev / eikofilms-demo
+```
+
 Architecture: single activity, Compose UI with type-safe Navigation, MVVM (`ViewModel` +
 `StateFlow`), Hilt for dependency injection, repositories over the generated API, and the JWT
 stored in DataStore encrypted with Tink using a key kept in the Android Keystore.
@@ -210,6 +222,8 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | GET    | `/titles/discover?q=`   | Hybrid search of the local catalog, by meaning       |
 | POST   | `/assistant/chat`       | Ask the AI assistant about your diary or what's next |
 | GET    | `/titles/{id}`          | Full details, fetched once and cached                |
+| GET    | `/titles/{id}/similar`  | Titles like this one, by meaning (well-known only)  |
+| GET    | `/home`                 | Home screen rows: continue, up next, picks, popular  |
 | GET    | `/entries`              | Your diary, most recent first (filter, paginate)     |
 | POST   | `/entries`              | Log a movie, series or game                          |
 | GET    | `/entries/{id}`         | One entry                                            |

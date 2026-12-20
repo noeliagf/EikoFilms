@@ -6,6 +6,7 @@ import io.github.noeliagf.eikofilms.api.models.EntryPage
 import io.github.noeliagf.eikofilms.api.models.EntryRead
 import io.github.noeliagf.eikofilms.api.models.EntryStatus
 import io.github.noeliagf.eikofilms.api.models.EntryUpdate
+import io.github.noeliagf.eikofilms.api.models.HomeSection
 import io.github.noeliagf.eikofilms.api.models.TitleDetails
 import io.github.noeliagf.eikofilms.api.models.TitleRead
 import io.github.noeliagf.eikofilms.api.models.TitleSummary
@@ -39,7 +40,7 @@ fun title(name: String, type: TitleType = TitleType.MOVIE) = TitleRead(
     source = if (type == TitleType.GAME) CatalogSource.IGDB else CatalogSource.TMDB,
     externalId = "1", originalTitle = null, overview = null, releaseDate = null,
     genres = emptyList(), creators = emptyList(), platforms = emptyList(), runtimeMinutes = null,
-    details = TitleDetails(),
+    details = TitleDetails(), publicRating = null, ratingCount = null,
 )
 
 fun entry(name: String, type: TitleType = TitleType.MOVIE) = EntryRead(
@@ -69,12 +70,33 @@ class FakeAuthRepository : AuthRepository {
 class FakeCatalogRepository : CatalogRepository {
     val titles = mutableListOf(title("Dune"), title("Dune: Prophecy", TitleType.SERIES), title("Dune: Awakening", TitleType.GAME))
     val searches = mutableListOf<Pair<String, TitleType?>>()
+    val discovers = mutableListOf<Pair<String, TitleType?>>()
     var fail = false
+    var homeSections = listOf(HomeSection("popular_movie", "Popular movies", titles.take(1)))
+    var homeCalls = 0
+    var failHome = false
+    /** "More like this" for any title. */
+    var similarTitles = emptyList<TitleRead>()
+    var failSimilar = false
 
     override suspend fun search(query: String, type: TitleType?): Result<List<TitleRead>> {
         searches += query to type
         if (fail) return Result.failure(ApiException(503, "Catalog unavailable"))
         return Result.success(titles.filter { it.title.contains(query, ignoreCase = true) && (type == null || it.type == type) })
+    }
+
+    override suspend fun discover(query: String, type: TitleType?): Result<List<TitleRead>> {
+        discovers += query to type
+        if (fail) return Result.failure(ApiException(503, "Catalog unavailable"))
+        return Result.success(titles.filter { type == null || it.type == type })
+    }
+
+    override suspend fun similar(id: UUID): Result<List<TitleRead>> =
+        if (failSimilar) Result.failure(ApiException(500, "Server error")) else Result.success(similarTitles)
+
+    override suspend fun home(): Result<List<HomeSection>> {
+        homeCalls++
+        return if (failHome) Result.failure(ApiException(503, "Server unavailable")) else Result.success(homeSections)
     }
 
     override suspend fun getTitle(id: UUID) = titles.find { it.id == id }?.let { Result.success(it) }

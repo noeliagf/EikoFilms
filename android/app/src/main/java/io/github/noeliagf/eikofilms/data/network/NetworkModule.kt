@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.noeliagf.eikofilms.BuildConfig
 import io.github.noeliagf.eikofilms.api.apis.AuthApi
 import io.github.noeliagf.eikofilms.api.apis.DiaryApi
+import io.github.noeliagf.eikofilms.api.apis.HomeApi
 import io.github.noeliagf.eikofilms.api.apis.StatsApi
 import io.github.noeliagf.eikofilms.api.apis.TitlesApi
 import io.github.noeliagf.eikofilms.api.apis.WatchlistApi
@@ -51,4 +52,5 @@ object NetworkModule {
     @Provides fun provideDiaryApi(retrofit: Retrofit): DiaryApi = retrofit.create(DiaryApi::class.java)
     @Provides fun provideWatchlistApi(retrofit: Retrofit): WatchlistApi = retrofit.create(WatchlistApi::class.java)
     @Provides fun provideStatsApi(retrofit: Retrofit): StatsApi = retrofit.create(StatsApi::class.java)
+    @Provides fun provideHomeApi(retrofit: Retrofit): HomeApi = retrofit.create(HomeApi::class.java)
 }

@@ -19,7 +19,16 @@ logger = logging.getLogger(__name__)
 
 # Fields a search result is allowed to overwrite. Detail-only fields (runtime, creators...)
 # are only written by a complete item, so a later search never erases them.
-_SEARCH_FIELDS = ("title", "original_title", "overview", "release_date", "poster_url", "genres")
+_SEARCH_FIELDS = (
+    "title",
+    "original_title",
+    "overview",
+    "release_date",
+    "poster_url",
+    "genres",
+    "public_rating",
+    "rating_count",
+)
 
 
 async def search_titles(

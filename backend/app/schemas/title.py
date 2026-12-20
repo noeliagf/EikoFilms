@@ -38,6 +38,8 @@ class TitleRead(TitleSummary):
     creators: list[str]
     platforms: list[str]
     runtime_minutes: int | None
+    public_rating: float | None = Field(description="0-10, from TMDB or IGDB voters")
+    rating_count: int | None = Field(description="Votes behind public_rating")
     details: TitleDetails
 
 

@@ -3,7 +3,17 @@ from datetime import date, datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Computed, Date, DateTime, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Computed,
+    Date,
+    DateTime,
+    Float,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, deferred, mapped_column
 
@@ -19,6 +29,8 @@ class Title(TimestampMixin, Base):
     __tablename__ = "titles"
     __table_args__ = (
         UniqueConstraint("source", "external_id"),
+        # "Popular movies": the most voted titles of a type.
+        Index("ix_titles_type_rating_count", "type", "rating_count"),
         # Keyword search: an inverted index over the words of each title.
         Index("ix_titles_search_vector", "search_vector", postgresql_using="gin"),
         # Semantic search: HNSW finds the nearest vectors without comparing against all.
@@ -45,6 +57,9 @@ class Title(TimestampMixin, Base):
     platforms: Mapped[list[str]] = mapped_column(ARRAY(String(100)), server_default="{}")
     runtime_minutes: Mapped[int | None] = mapped_column(Integer)
     poster_url: Mapped[str | None] = mapped_column(String(500))
+    # Public rating (0-10) and its number of votes, which also serves as popularity.
+    public_rating: Mapped[float | None] = mapped_column(Float)
+    rating_count: Mapped[int | None] = mapped_column(Integer)
     # Type-specific extras: seasons/episodes for series, game modes for games...
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     # Null until the full detail record has been fetched from the provider.

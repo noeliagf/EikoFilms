@@ -23,6 +23,8 @@ import javax.inject.Inject
 data class TitleDetailUiState(
     val title: TitleRead? = null,
     val inWatchlist: Boolean = false,
+    /** "More like this": empty until loaded, and when it fails (it's only a bonus). */
+    val similar: List<TitleRead> = emptyList(),
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null,
@@ -49,13 +51,21 @@ class TitleDetailViewModel @Inject constructor(
     fun load() {
         _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            // Both requests in parallel.
+            // All requests in parallel.
             val title = async { catalog.getTitle(titleId) }
             val list = async { watchlist.list() }
+            val similar = async { catalog.similar(titleId) }
             title.await().fold(
                 onSuccess = { t ->
                     val inList = list.await().getOrNull().orEmpty().any { it.title.id == titleId }
-                    _state.update { it.copy(title = t, inWatchlist = inList, isLoading = false) }
+                    _state.update {
+                        it.copy(
+                            title = t,
+                            inWatchlist = inList,
+                            similar = similar.await().getOrNull().orEmpty(),
+                            isLoading = false,
+                        )
+                    }
                 },
                 onFailure = { e -> _state.update { it.copy(isLoading = false, error = e.message) } },
             )

@@ -105,4 +105,7 @@ class TmdbProvider:
             overview=raw.get("overview") or None,
             release_date=parse_date(raw.get("release_date" if is_movie else "first_air_date")),
             poster_url=f"{IMAGE_BASE_URL}{poster}" if poster else None,
+            # TMDB shows 0.0 for titles nobody voted on yet: that's "no rating", not zero.
+            public_rating=round(raw["vote_average"], 1) if raw.get("vote_count") else None,
+            rating_count=raw.get("vote_count"),
         )
