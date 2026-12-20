@@ -30,6 +30,8 @@ async def test_tmdb_search_movie() -> None:
                     "release_date": "2021-09-15",
                     "poster_path": "/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
                     "genre_ids": [878, 12, 999],
+                    "vote_average": 7.832,
+                    "vote_count": 13250,
                 }
             ]
         }
@@ -45,6 +47,7 @@ async def test_tmdb_search_movie() -> None:
     assert item.release_date == date(2021, 9, 15)
     assert item.genres == ["Science Fiction", "Adventure"]
     assert item.poster_url == "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg"
+    assert (item.public_rating, item.rating_count) == (7.8, 13250)
     assert not item.complete
 
 
@@ -62,6 +65,9 @@ async def test_tmdb_series_details() -> None:
             "number_of_episodes": 73,
             "status": "Ended",
             "poster_path": None,
+            # Nobody voted yet: TMDB says 0.0, which must not read as a terrible rating.
+            "vote_average": 0.0,
+            "vote_count": 0,
         }
     )
     async with httpx.AsyncClient() as http:
@@ -72,6 +78,7 @@ async def test_tmdb_series_details() -> None:
     assert item.creators == ["David Benioff", "D. B. Weiss"]
     assert item.details["number_of_seasons"] == 8
     assert item.poster_url is None
+    assert item.public_rating is None and item.rating_count == 0
     assert item.complete
 
 
@@ -110,6 +117,8 @@ async def test_igdb_search_reuses_token_and_escapes_query() -> None:
                     {"developer": True, "company": {"name": "Nintendo EPD"}},
                     {"developer": False, "company": {"name": "Nintendo"}},
                 ],
+                "total_rating": 94.36,
+                "total_rating_count": 2105,
             }
         ]
     )
@@ -129,6 +138,8 @@ async def test_igdb_search_reuses_token_and_escapes_query() -> None:
     assert item.platforms == ["Nintendo Switch"]
     assert item.poster_url.endswith("/t_cover_big/co3p2d.jpg")
     assert item.details == {"game_modes": ["Single player"]}
+    assert (item.public_rating, item.rating_count) == (9.4, 2105)  # 0-100 -> 0-10
+    assert b"total_rating, total_rating_count" in request.content
     assert item.complete
 
 

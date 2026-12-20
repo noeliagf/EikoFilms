@@ -1,5 +1,6 @@
 package io.github.noeliagf.eikofilms.ui.search
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,17 +31,41 @@ sealed interface SearchResults {
     data class Error(val message: String) : SearchResults
 }
 
+/** How to search: by name (live from TMDB and IGDB) or by description (meaning, local catalog). */
+enum class SearchBy { NAME, DESCRIPTION }
+
+/** Ideas shown before typing: each one searches by description. */
+val SEARCH_SUGGESTIONS = listOf(
+    "cozy farming game",
+    "mind-bending sci-fi movie",
+    "heist with a twist",
+    "funny series about friends",
+    "dark fantasy RPG",
+    "película de animación japonesa",
+)
+
 const val SEARCH_DEBOUNCE_MS = 350L
 private const val MIN_QUERY_LENGTH = 2
 
+/** Navigation argument (SearchRoute.byDescription): open in description mode. */
+const val BY_DESCRIPTION_ARG = "byDescription"
+
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class SearchViewModel @Inject constructor(private val catalog: CatalogRepository) : ViewModel() {
+class SearchViewModel @Inject constructor(
+    private val catalog: CatalogRepository,
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
     private val _type = MutableStateFlow<TitleType?>(null)
     val type: StateFlow<TitleType?> = _type.asStateFlow()
+
+    private val _searchBy = MutableStateFlow(
+        if (savedStateHandle.get<Boolean>(BY_DESCRIPTION_ARG) == true) SearchBy.DESCRIPTION else SearchBy.NAME,
+    )
+    val searchBy: StateFlow<SearchBy> = _searchBy.asStateFlow()
 
     private val retries = MutableStateFlow(0)
 
@@ -52,16 +77,21 @@ class SearchViewModel @Inject constructor(private val catalog: CatalogRepository
     val results: StateFlow<SearchResults> = combine(
         _query.debounce(SEARCH_DEBOUNCE_MS).map { it.trim() }.distinctUntilChanged(),
         _type,
+        _searchBy,
         retries,
-    ) { query, type, _ -> query to type }
-        .flatMapLatest { (query, type) ->
+    ) { query, type, by, _ -> Triple(query, type, by) }
+        .flatMapLatest { (query, type, by) ->
             if (query.length < MIN_QUERY_LENGTH) {
                 flowOf<SearchResults>(SearchResults.Idle)
             } else {
                 flow<SearchResults> {
                     emit(SearchResults.Loading)
+                    val result = when (by) {
+                        SearchBy.NAME -> catalog.search(query, type)
+                        SearchBy.DESCRIPTION -> catalog.discover(query, type)
+                    }
                     emit(
-                        catalog.search(query, type).fold(
+                        result.fold(
                             onSuccess = { SearchResults.Success(it) },
                             onFailure = { SearchResults.Error(it.message ?: "Search failed") },
                         ),
@@ -73,5 +103,13 @@ class SearchViewModel @Inject constructor(private val catalog: CatalogRepository
 
     fun onQueryChange(value: String) = _query.update { value }
     fun onTypeChange(value: TitleType?) = _type.update { value }
+    fun onSearchByChange(value: SearchBy) = _searchBy.update { value }
+
+    /** Tapping a suggestion: search it by description. */
+    fun onSuggestion(text: String) {
+        _searchBy.update { SearchBy.DESCRIPTION }
+        _query.update { text }
+    }
+
     fun retry() = retries.update { it + 1 }
 }

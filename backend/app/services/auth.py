@@ -18,12 +18,12 @@ class InvalidCredentialsError(Exception):
     pass
 
 
-def _normalize(email: str) -> str:
+def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
 async def register_user(session: AsyncSession, email: str, password: str) -> User:
-    user = User(email=_normalize(email), password_hash=hash_password(password))
+    user = User(email=normalize_email(email), password_hash=hash_password(password))
     session.add(user)
     try:
         await session.commit()
@@ -35,7 +35,7 @@ async def register_user(session: AsyncSession, email: str, password: str) -> Use
 
 
 async def authenticate(session: AsyncSession, email: str, password: str) -> User:
-    user = await session.scalar(select(User).where(User.email == _normalize(email)))
+    user = await session.scalar(select(User).where(User.email == normalize_email(email)))
     if user is None:
         verify_password(password, DUMMY_PASSWORD_HASH)
         raise InvalidCredentialsError

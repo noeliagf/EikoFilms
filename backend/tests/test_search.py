@@ -12,38 +12,7 @@ from app.services.catalog import upsert_titles
 from app.services.embeddings import embed_all, embed_titles, embedding_text
 from app.services.search import SearchMethod, reciprocal_rank_fusion
 from tests.conftest import find_title
-from tests.fakes import FakeEmbedder, item
-
-CATALOG = [
-    item(
-        "1",
-        TitleType.MOVIE,
-        "The Martian",
-        overview="An astronaut is stranded on Mars and must grow potatoes to survive.",
-        genres=["Science Fiction"],
-    ),
-    item(
-        "2",
-        TitleType.MOVIE,
-        "Arrival",
-        overview="A linguist works to communicate with aliens who land across the world.",
-        genres=["Science Fiction", "Drama"],
-    ),
-    item(
-        "3",
-        TitleType.SERIES,
-        "The Bear",
-        overview="A young chef returns to Chicago to run his family's sandwich shop.",
-        genres=["Comedy", "Drama"],
-    ),
-    item(
-        "4",
-        TitleType.GAME,
-        "Stardew Valley",
-        overview="Inherit your grandfather's farm, grow crops and befriend the villagers.",
-        genres=["Simulator", "Role-playing (RPG)"],
-    ),
-]
+from tests.fakes import CATALOG, FakeEmbedder, item
 
 
 @pytest.fixture

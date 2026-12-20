@@ -20,7 +20,9 @@ from app.catalog.registry import Catalog
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
-from tests.fakes import FakeClaude, FakeEmbedder, FakeProvider, build_fake_catalog
+from app.services.catalog import upsert_titles
+from app.services.embeddings import embed_all
+from tests.fakes import CATALOG, FakeClaude, FakeEmbedder, FakeProvider, build_fake_catalog
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL", "postgresql+asyncpg://eiko:eiko@localhost:5432/eikofilms_test"
@@ -117,3 +119,32 @@ async def find_title(client: AsyncClient, auth: dict[str, str], q: str, type: st
     response = await client.get("/titles/search", params={"q": q, "type": type}, headers=auth)
     assert response.status_code == 200, response.text
     return response.json()[0]
+
+
+@pytest.fixture
+async def titles(session_factory, embedder) -> dict[str, str]:
+    """The test catalog, embedded: {name: id}."""
+    async with session_factory() as session:
+        saved = await upsert_titles(session, CATALOG)
+        await embed_all(session, embedder)
+        return {t.title: str(t.id) for t in saved}
+
+
+@pytest.fixture
+async def diary(client, auth, titles) -> None:
+    """Ada loved The Martian and Arrival, disliked The Bear, saved Stardew Valley for later."""
+    for name, rating, review in [
+        ("The Martian", 9, "Science that saves the day."),
+        ("Arrival", 10, "Thoughtful first contact."),
+        ("The Bear", 3, None),
+    ]:
+        response = await client.post(
+            "/entries",
+            json={"title_id": titles[name], "rating": rating, "review": review},
+            headers=auth,
+        )
+        assert response.status_code == 201, response.text
+    response = await client.post(
+        "/watchlist", json={"title_id": titles["Stardew Valley"], "priority": 2}, headers=auth
+    )
+    assert response.status_code == 201, response.text

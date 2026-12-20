@@ -139,6 +139,33 @@
         ]
       }
     },
+    "/home": {
+      "get": {
+        "tags": [
+          "home"
+        ],
+        "summary": "Get Home",
+        "description": "The home screen: what you're in the middle of, what's next, titles like the ones you\nloved (by meaning, no LLM involved) and the most popular titles you don't have yet.",
+        "operationId": "get_home",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/titles/search": {
       "get": {
         "tags": [
@@ -354,6 +381,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TitleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/titles/{title_id}/similar": {
+      "get": {
+        "tags": [
+          "titles"
+        ],
+        "summary": "Similar Titles",
+        "description": "Titles of the same type with a similar description (nearest embeddings). Empty until\nthe title is embedded, which happens shortly after it first enters the catalog.",
+        "operationId": "similar_titles",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "title_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Title Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 30,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TitleRead"
+                  },
+                  "title": "Response Similar Titles"
                 }
               }
             }
@@ -1403,6 +1495,50 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HomeRead": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/HomeSection"
+            },
+            "type": "array",
+            "title": "Sections",
+            "description": "Only sections with titles, in display order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections"
+        ],
+        "title": "HomeRead"
+      },
+      "HomeSection": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Stable id: continue, watchlist, because:<title id> or popular:<type>"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "titles": {
+            "items": {
+              "$ref": "#/components/schemas/TitleRead"
+            },
+            "type": "array",
+            "title": "Titles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "titles"
+        ],
+        "title": "HomeSection"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -1422,6 +1558,54 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MonthCount": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "description": "YYYY-MM"
+          },
+          "movie": {
+            "type": "integer",
+            "title": "Movie"
+          },
+          "series": {
+            "type": "integer",
+            "title": "Series"
+          },
+          "game": {
+            "type": "integer",
+            "title": "Game"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "movie",
+          "series",
+          "game"
+        ],
+        "title": "MonthCount",
+        "description": "Titles completed in one month, by type."
+      },
+      "RatingCount": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating",
+          "count"
+        ],
+        "title": "RatingCount"
       },
       "Recommendation": {
         "properties": {
@@ -1501,6 +1685,22 @@
           "watchlist_size": {
             "type": "integer",
             "title": "Watchlist Size"
+          },
+          "rating_distribution": {
+            "items": {
+              "$ref": "#/components/schemas/RatingCount"
+            },
+            "type": "array",
+            "title": "Rating Distribution",
+            "description": "How many entries got each rating, 1 to 10 (all ten, zeros included)"
+          },
+          "completed_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/MonthCount"
+            },
+            "type": "array",
+            "title": "Completed By Month",
+            "description": "The last 12 months, oldest first, this month included (zeros included)"
           }
         },
         "type": "object",
@@ -1508,7 +1708,9 @@
           "by_type",
           "movie_minutes_watched",
           "top_genres",
-          "watchlist_size"
+          "watchlist_size",
+          "rating_distribution",
+          "completed_by_month"
         ],
         "title": "StatsRead"
       },
@@ -1669,6 +1871,30 @@
             ],
             "title": "Runtime Minutes"
           },
+          "public_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Rating",
+            "description": "0-10, from TMDB or IGDB voters"
+          },
+          "rating_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Count",
+            "description": "Votes behind public_rating"
+          },
           "details": {
             "$ref": "#/components/schemas/TitleDetails"
           }
@@ -1689,6 +1915,8 @@
           "creators",
           "platforms",
           "runtime_minutes",
+          "public_rating",
+          "rating_count",
           "details"
         ],
         "title": "TitleRead"

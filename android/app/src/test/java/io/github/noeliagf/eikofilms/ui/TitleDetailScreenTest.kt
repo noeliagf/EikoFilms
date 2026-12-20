@@ -1,6 +1,7 @@
 package io.github.noeliagf.eikofilms.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -129,5 +130,34 @@ class TitleDetailScreenTest {
         show(UUID.randomUUID())
         compose.onNodeWithText("Not found").assertExists()
         compose.onNodeWithText("Retry").assertExists()
+    }
+
+    @Test
+    fun `more like this opens another title`() {
+        val similar = title("Interstellar")
+        catalog.similarTitles = listOf(similar)
+        val opened = mutableListOf<UUID>()
+        val viewModel = TitleDetailViewModel(SavedStateHandle(mapOf("titleId" to movie.id.toString())), catalog, diary, watchlist)
+        compose.setContent { TitleDetailScreen(onBack = {}, onOpenTitle = { opened += it }, viewModel = viewModel) }
+
+        compose.onNodeWithText("More like this").performScrollTo().assertExists()
+        compose.onNodeWithText("Interstellar").performScrollTo().performClick()
+        assertEquals(listOf(similar.id), opened)
+    }
+
+    @Test
+    fun `if similar titles fail the page still loads, without the row`() {
+        catalog.failSimilar = true
+        show(movie)
+        compose.onNodeWithText("Arrival").assertExists()
+        compose.onNodeWithText("More like this").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the public rating shows with its number of votes`() {
+        catalog.titles[catalog.titles.indexOf(movie)] = movie.copy(publicRating = BigDecimal("7.6"), ratingCount = 19000)
+        show(movie)
+        compose.onNodeWithContentDescription("Rated 7.6 out of 10").assertExists()
+        compose.onNodeWithText("(19000 votes)").assertExists()
     }
 }

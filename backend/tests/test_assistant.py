@@ -19,36 +19,6 @@ from app.models import TitleType
 from app.services.catalog import upsert_titles
 from app.services.embeddings import embed_all
 from tests.fakes import FakeClaude, answer, item, tool_calls, tool_results
-from tests.test_search import CATALOG
-
-
-@pytest.fixture
-async def titles(session_factory, embedder) -> dict[str, str]:
-    """The test catalog, embedded: {name: id}."""
-    async with session_factory() as session:
-        saved = await upsert_titles(session, CATALOG)
-        await embed_all(session, embedder)
-        return {t.title: str(t.id) for t in saved}
-
-
-@pytest.fixture
-async def diary(client, auth, titles) -> None:
-    """Ada loved The Martian and Arrival, disliked The Bear, saved Stardew Valley for later."""
-    for name, rating, review in [
-        ("The Martian", 9, "Science that saves the day."),
-        ("Arrival", 10, "Thoughtful first contact."),
-        ("The Bear", 3, None),
-    ]:
-        response = await client.post(
-            "/entries",
-            json={"title_id": titles[name], "rating": rating, "review": review},
-            headers=auth,
-        )
-        assert response.status_code == 201, response.text
-    response = await client.post(
-        "/watchlist", json={"title_id": titles["Stardew Valley"], "priority": 2}, headers=auth
-    )
-    assert response.status_code == 201, response.text
 
 
 async def ask(client, auth, *messages: str, status: int = 200) -> dict:

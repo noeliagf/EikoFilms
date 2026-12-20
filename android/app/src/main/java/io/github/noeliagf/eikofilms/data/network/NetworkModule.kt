@@ -5,8 +5,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.noeliagf.eikofilms.BuildConfig
+import io.github.noeliagf.eikofilms.api.apis.AssistantApi
 import io.github.noeliagf.eikofilms.api.apis.AuthApi
 import io.github.noeliagf.eikofilms.api.apis.DiaryApi
+import io.github.noeliagf.eikofilms.api.apis.HomeApi
 import io.github.noeliagf.eikofilms.api.apis.StatsApi
 import io.github.noeliagf.eikofilms.api.apis.TitlesApi
 import io.github.noeliagf.eikofilms.api.apis.WatchlistApi
@@ -22,6 +24,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+    private const val ASSISTANT_TIMEOUT_S = 120
 
     @Provides
     @Singleton
@@ -35,6 +38,11 @@ object NetworkModule {
         }
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS) // searches wait on TMDB and IGDB
+        // The assistant may look several things up before it answers: give it longer.
+        .addInterceptor { chain ->
+            val slow = "/assistant/" in chain.request().url.encodedPath // also behind a path prefix
+            chain.withReadTimeout(if (slow) ASSISTANT_TIMEOUT_S else 30, TimeUnit.SECONDS).proceed(chain.request())
+        }
         .build()
 
     @Provides
@@ -51,4 +59,6 @@ object NetworkModule {
     @Provides fun provideDiaryApi(retrofit: Retrofit): DiaryApi = retrofit.create(DiaryApi::class.java)
     @Provides fun provideWatchlistApi(retrofit: Retrofit): WatchlistApi = retrofit.create(WatchlistApi::class.java)
     @Provides fun provideStatsApi(retrofit: Retrofit): StatsApi = retrofit.create(StatsApi::class.java)
+    @Provides fun provideAssistantApi(retrofit: Retrofit): AssistantApi = retrofit.create(AssistantApi::class.java)
+    @Provides fun provideHomeApi(retrofit: Retrofit): HomeApi = retrofit.create(HomeApi::class.java)
 }

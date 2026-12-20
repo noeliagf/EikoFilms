@@ -115,7 +115,7 @@ class ToolContext:
     seen_title_ids: set[uuid.UUID] = field(default_factory=set)
 
 
-def _title_brief(title: Title, ctx: ToolContext) -> dict[str, Any]:
+def title_brief(title: Title, ctx: ToolContext) -> dict[str, Any]:
     ctx.seen_title_ids.add(title.id)
     return {
         "title_id": str(title.id),
@@ -154,7 +154,7 @@ async def get_my_diary(ctx: ToolContext, type, status, min_rating, limit) -> dic
         "total_entries": total,
         "entries": [
             {
-                **_title_brief(e.title, ctx),
+                **title_brief(e.title, ctx),
                 "status": e.status.value,
                 "rating": e.rating,
                 "review": _clip(e.review, 300),
@@ -177,7 +177,7 @@ async def get_my_watchlist(ctx: ToolContext, type) -> dict[str, Any]:
     )
     return {
         "items": [
-            {**_title_brief(i.title, ctx), "priority": i.priority, "note": i.note} for i in items
+            {**title_brief(i.title, ctx), "priority": i.priority, "note": i.note} for i in items
         ]
     }
 
@@ -208,7 +208,7 @@ async def search_catalog(ctx: ToolContext, query, type, limit) -> dict[str, Any]
     return {
         "results": [
             {
-                **_title_brief(h.title, ctx),
+                **title_brief(h.title, ctx),
                 "overview": _clip(h.title.overview, 400),
                 "already_logged": h.title.id in logged,
                 "on_watchlist": h.title.id in saved,
@@ -227,7 +227,7 @@ async def get_title(ctx: ToolContext, title_id) -> dict[str, Any]:
     if title is None:
         raise ToolInputError(f"No title with id {title_id}")
     return {
-        **_title_brief(title, ctx),
+        **title_brief(title, ctx),
         "original_title": title.original_title,
         "overview": title.overview,
         "creators": title.creators,

@@ -14,7 +14,7 @@ Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
 [IGDB](https://www.igdb.com/) (video games). This product uses the TMDB API but is not
 endorsed or certified by TMDB.
 
-> 🚧 Work in progress — currently in **Phase 4** (AI assistant).
+> 🚧 Work in progress — currently in **Phase 5** (MCP server).
 
 ## Repository layout
 
@@ -24,6 +24,8 @@ EikoFilms/
 │   ├── app/api/          REST routes and dependencies
 │   ├── app/catalog/      TMDB and IGDB clients behind one CatalogProvider interface
 │   ├── app/services/     business logic shared by REST, the assistant and MCP
+│   ├── app/assistant/    Claude tool-calling loop and its tools
+│   ├── app/mcp_server/   MCP server (stdio) reusing the assistant's tools
 │   ├── app/models/       SQLAlchemy models
 │   ├── app/schemas/      Pydantic request/response models
 │   ├── migrations/       Alembic migrations
@@ -35,7 +37,7 @@ EikoFilms/
 └── .github/workflows/    CI
 ```
 
-Planned: `mcp-server/`, `ios/`, `evals/`, `docs/`.
+Planned: `ios/`, `docs/`.
 
 ## Running locally
 
@@ -100,6 +102,21 @@ cd backend
 PYTHONPATH=. uv run python scripts/export_openapi.py
 ```
 
+Five tabs: **Home** (rows of posters: what you're in the middle of, your watchlist, "because you
+loved X" and what's popular), **Search** (by name against TMDB and IGDB, or by description against
+the local catalog, with suggestions before you type), **Assistant** (chat with the AI assistant; its
+recommendations open the title page; needs Claude credentials on the API, otherwise it explains
+why it can't answer), **Diary** (with a stats screen: finished per month, your ratings, by type,
+top genres, drawn with Compose `Canvas`) and **Watchlist**. Title pages show
+the public rating and a "More like this" row.
+
+For screenshots, create a demo account with a filled-in diary (needs a seeded catalog):
+
+```bash
+cd backend
+PYTHONPATH=. uv run python scripts/seed_demo_user.py   # screens@eikofilms.dev / eikofilms-demo
+```
+
 Architecture: single activity, Compose UI with type-safe Navigation, MVVM (`ViewModel` +
 `StateFlow`), Hilt for dependency injection, repositories over the generated API, and the JWT
 stored in DataStore encrypted with Tink using a key kept in the Android Keystore.
@@ -149,6 +166,50 @@ Credentials: run `ant auth login` once, or set `ANTHROPIC_API_KEY` in `backend/.
 either, the endpoint answers 503 and the rest of the API works as usual. Tests use a scripted
 fake Claude and never call the API.
 
+### MCP server
+
+The diary is also an [MCP](https://modelcontextprotocol.io) server, so Claude Code, Claude Desktop
+or any other MCP client can read it and add to it. It reuses the assistant's five read tools and
+adds two write tools:
+
+| Tool               | Does                                                    | Hint      |
+|--------------------|---------------------------------------------------------|-----------|
+| `get_my_diary`     | Diary entries, filtered by type, status or min rating   | read-only |
+| `get_my_stats`     | Totals, average ratings, hours, top genres              | read-only |
+| `get_my_watchlist` | Saved titles, highest priority first                    | read-only |
+| `search_catalog`   | Hybrid semantic + keyword search, in any language       | read-only |
+| `get_title`        | Full details of one title                               | read-only |
+| `log_entry`        | Add a title to the diary (takes it off the watchlist)   | write     |
+| `add_to_watchlist` | Save a title for later                                  | write     |
+
+It also offers two prompts, `recommend` (mood, type) and `year_in_review`. Clients ask before
+running a tool not marked read-only.
+
+It runs locally over stdio and acts as one account, set with `MCP_USER_EMAIL`:
+
+```bash
+cd backend && MCP_USER_EMAIL=you@example.com uv run python -m app.mcp_server
+```
+
+- **Claude Code**: the repo's [`.mcp.json`](.mcp.json) registers it (defaulting to
+  `demo@eikofilms.dev`); approve it when a new session in this folder asks.
+- **Claude Desktop**: add to `claude_desktop_config.json`, with absolute paths:
+
+  ```json
+  {
+    "mcpServers": {
+      "eikofilms": {
+        "command": "/opt/homebrew/bin/uv",
+        "args": ["run", "--directory", "/path/to/EikoFilms/backend", "python", "-m", "app.mcp_server"],
+        "env": { "MCP_USER_EMAIL": "you@example.com" }
+      }
+    }
+  }
+  ```
+
+The database (`docker compose up -d`) must be running. The server trusts whoever starts it, as
+it uses the backend's own database credentials.
+
 ## API
 
 Interactive docs at `/docs` once the server is running. Everything except `/health` and
@@ -164,6 +225,8 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | GET    | `/titles/discover?q=`   | Hybrid search of the local catalog, by meaning       |
 | POST   | `/assistant/chat`       | Ask the AI assistant about your diary or what's next |
 | GET    | `/titles/{id}`          | Full details, fetched once and cached                |
+| GET    | `/titles/{id}/similar`  | Titles like this one, by meaning (well-known only)  |
+| GET    | `/home`                 | Home screen rows: continue, up next, picks, popular  |
 | GET    | `/entries`              | Your diary, most recent first (filter, paginate)     |
 | POST   | `/entries`              | Log a movie, series or game                          |
 | GET    | `/entries/{id}`         | One entry                                            |
@@ -173,7 +236,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | POST   | `/watchlist`            | Add a title                                          |
 | PATCH  | `/watchlist/{title_id}` | Change priority or note                              |
 | DELETE | `/watchlist/{title_id}` | Remove a title                                       |
-| GET    | `/stats/me`             | Totals, average ratings, hours played, top genres    |
+| GET    | `/stats/me`             | Totals, ratings, hours, genres, finished per month   |
 
 ## Roadmap
 
@@ -181,7 +244,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 - [x] **Phase 1** — TMDB + IGDB catalog, diary, watchlist, stats
 - [x] **Phase 2** — Android app (search, title details, diary, watchlist)
 - [x] **Phase 3** — embeddings, hybrid search, RAG evaluation set
-- [ ] **Phase 4** — AI assistant with tool calling
-- [ ] **Phase 5** — MCP server
+- [x] **Phase 4** — AI assistant with tool calling
+- [x] **Phase 5** — MCP server
 - [ ] **Phase 6** — iOS app
 - [ ] **Phase 7** — polish, metrics and demos

@@ -1,7 +1,12 @@
 package io.github.noeliagf.eikofilms.data.repository
 
+import io.github.noeliagf.eikofilms.api.apis.AssistantApi
+import io.github.noeliagf.eikofilms.api.models.ChatMessage
+import io.github.noeliagf.eikofilms.api.models.ChatRequest
 import io.github.noeliagf.eikofilms.api.apis.AuthApi
+import io.github.noeliagf.eikofilms.api.apis.StatsApi
 import io.github.noeliagf.eikofilms.api.apis.DiaryApi
+import io.github.noeliagf.eikofilms.api.apis.HomeApi
 import io.github.noeliagf.eikofilms.api.apis.TitlesApi
 import io.github.noeliagf.eikofilms.api.apis.WatchlistApi
 import io.github.noeliagf.eikofilms.api.models.EntryCreate
@@ -33,9 +38,26 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun logout() = tokenStore.clear()
 }
 
-class CatalogRepositoryImpl @Inject constructor(private val api: TitlesApi) : CatalogRepository {
+class CatalogRepositoryImpl @Inject constructor(
+    private val api: TitlesApi,
+    private val homeApi: HomeApi,
+) : CatalogRepository {
     override suspend fun search(query: String, type: TitleType?) = apiCall { api.searchTitles(query, type, limit = 20) }
+
+    override suspend fun discover(query: String, type: TitleType?) =
+        apiCall { api.discoverTitles(query, type, limit = 20) }.map { hits -> hits.map { it.title } }
+
     override suspend fun getTitle(id: UUID) = apiCall { api.getTitle(id) }
+    override suspend fun similar(id: UUID) = apiCall { api.similarTitles(id) }
+    override suspend fun home() = apiCall { homeApi.getHome() }.map { it.sections }
+}
+
+class AssistantRepositoryImpl @Inject constructor(private val api: AssistantApi) : AssistantRepository {
+    override suspend fun chat(messages: List<ChatMessage>) = apiCall { api.chat(ChatRequest(messages)) }
+}
+
+class StatsRepositoryImpl @Inject constructor(private val api: StatsApi) : StatsRepository {
+    override suspend fun mine() = apiCall { api.getMyStats() }
 }
 
 class DiaryRepositoryImpl @Inject constructor(private val api: DiaryApi) : DiaryRepository {

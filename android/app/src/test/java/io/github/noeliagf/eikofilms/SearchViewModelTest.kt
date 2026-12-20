@@ -1,6 +1,9 @@
 package io.github.noeliagf.eikofilms
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.noeliagf.eikofilms.api.models.TitleType
+import io.github.noeliagf.eikofilms.ui.search.BY_DESCRIPTION_ARG
+import io.github.noeliagf.eikofilms.ui.search.SearchBy
 import io.github.noeliagf.eikofilms.ui.search.SEARCH_DEBOUNCE_MS
 import io.github.noeliagf.eikofilms.ui.search.SearchResults
 import io.github.noeliagf.eikofilms.ui.search.SearchViewModel
@@ -21,7 +24,7 @@ class SearchViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule(StandardTestDispatcher())
     private val catalog = FakeCatalogRepository()
     // lazy: created inside the test, after the rule has installed the test Main dispatcher.
-    private val viewModel by lazy { SearchViewModel(catalog) }
+    private val viewModel by lazy { SearchViewModel(catalog, SavedStateHandle()) }
 
     @Test
     fun `typing quickly sends a single request after the pause`() = runTest(mainDispatcher.dispatcher) {
@@ -75,5 +78,47 @@ class SearchViewModelTest {
         viewModel.retry()
         runCurrent()
         assertTrue(viewModel.results.value is SearchResults.Success)
+    }
+
+    @Test
+    fun `description mode asks the local catalog instead of TMDB and IGDB`() = runTest(mainDispatcher.dispatcher) {
+        backgroundScope.launch { viewModel.results.collect {} }
+        viewModel.onSearchByChange(SearchBy.DESCRIPTION)
+        viewModel.onQueryChange("sandworms")
+        advanceTimeBy(SEARCH_DEBOUNCE_MS + 1)
+        runCurrent()
+
+        assertEquals(listOf("sandworms" to null), catalog.discovers)
+        assertTrue(catalog.searches.isEmpty())
+    }
+
+    @Test
+    fun `switching mode repeats the search the other way`() = runTest(mainDispatcher.dispatcher) {
+        backgroundScope.launch { viewModel.results.collect {} }
+        viewModel.onQueryChange("dune")
+        advanceTimeBy(SEARCH_DEBOUNCE_MS + 1)
+        viewModel.onSearchByChange(SearchBy.DESCRIPTION)
+        runCurrent()
+
+        assertEquals(listOf("dune" to null), catalog.searches)
+        assertEquals(listOf("dune" to null), catalog.discovers)
+    }
+
+    @Test
+    fun `a suggestion searches by description`() = runTest(mainDispatcher.dispatcher) {
+        backgroundScope.launch { viewModel.results.collect {} }
+        viewModel.onSuggestion("cozy farming game")
+        advanceTimeBy(SEARCH_DEBOUNCE_MS + 1)
+        runCurrent()
+
+        assertEquals(SearchBy.DESCRIPTION, viewModel.searchBy.value)
+        assertEquals(listOf("cozy farming game" to null), catalog.discovers)
+    }
+
+    @Test
+    fun `the navigation argument opens in description mode`() {
+        val fromHome = SearchViewModel(catalog, SavedStateHandle(mapOf(BY_DESCRIPTION_ARG to true)))
+        assertEquals(SearchBy.DESCRIPTION, fromHome.searchBy.value)
+        assertEquals(SearchBy.NAME, viewModel.searchBy.value)
     }
 }

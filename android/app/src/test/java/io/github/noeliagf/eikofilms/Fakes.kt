@@ -1,11 +1,25 @@
 package io.github.noeliagf.eikofilms
 
 import io.github.noeliagf.eikofilms.api.models.CatalogSource
+import io.github.noeliagf.eikofilms.api.models.GenreCount
+import io.github.noeliagf.eikofilms.api.models.MonthCount
+import io.github.noeliagf.eikofilms.api.models.RatingCount
+import io.github.noeliagf.eikofilms.api.models.StatsRead
+import io.github.noeliagf.eikofilms.api.models.TypeStats
+import io.github.noeliagf.eikofilms.data.repository.StatsRepository
+import java.math.BigDecimal
+import io.github.noeliagf.eikofilms.api.models.ChatMessage
+import io.github.noeliagf.eikofilms.api.models.ChatResponse
+import io.github.noeliagf.eikofilms.api.models.Recommendation
+import io.github.noeliagf.eikofilms.api.models.ToolCall
+import io.github.noeliagf.eikofilms.data.repository.AssistantRepository
+import kotlinx.coroutines.CompletableDeferred
 import io.github.noeliagf.eikofilms.api.models.EntryCreate
 import io.github.noeliagf.eikofilms.api.models.EntryPage
 import io.github.noeliagf.eikofilms.api.models.EntryRead
 import io.github.noeliagf.eikofilms.api.models.EntryStatus
 import io.github.noeliagf.eikofilms.api.models.EntryUpdate
+import io.github.noeliagf.eikofilms.api.models.HomeSection
 import io.github.noeliagf.eikofilms.api.models.TitleDetails
 import io.github.noeliagf.eikofilms.api.models.TitleRead
 import io.github.noeliagf.eikofilms.api.models.TitleSummary
@@ -39,7 +53,7 @@ fun title(name: String, type: TitleType = TitleType.MOVIE) = TitleRead(
     source = if (type == TitleType.GAME) CatalogSource.IGDB else CatalogSource.TMDB,
     externalId = "1", originalTitle = null, overview = null, releaseDate = null,
     genres = emptyList(), creators = emptyList(), platforms = emptyList(), runtimeMinutes = null,
-    details = TitleDetails(),
+    details = TitleDetails(), publicRating = null, ratingCount = null,
 )
 
 fun entry(name: String, type: TitleType = TitleType.MOVIE) = EntryRead(
@@ -69,12 +83,33 @@ class FakeAuthRepository : AuthRepository {
 class FakeCatalogRepository : CatalogRepository {
     val titles = mutableListOf(title("Dune"), title("Dune: Prophecy", TitleType.SERIES), title("Dune: Awakening", TitleType.GAME))
     val searches = mutableListOf<Pair<String, TitleType?>>()
+    val discovers = mutableListOf<Pair<String, TitleType?>>()
     var fail = false
+    var homeSections = listOf(HomeSection("popular_movie", "Popular movies", titles.take(1)))
+    var homeCalls = 0
+    var failHome = false
+    /** "More like this" for any title. */
+    var similarTitles = emptyList<TitleRead>()
+    var failSimilar = false
 
     override suspend fun search(query: String, type: TitleType?): Result<List<TitleRead>> {
         searches += query to type
         if (fail) return Result.failure(ApiException(503, "Catalog unavailable"))
         return Result.success(titles.filter { it.title.contains(query, ignoreCase = true) && (type == null || it.type == type) })
+    }
+
+    override suspend fun discover(query: String, type: TitleType?): Result<List<TitleRead>> {
+        discovers += query to type
+        if (fail) return Result.failure(ApiException(503, "Catalog unavailable"))
+        return Result.success(titles.filter { type == null || it.type == type })
+    }
+
+    override suspend fun similar(id: UUID): Result<List<TitleRead>> =
+        if (failSimilar) Result.failure(ApiException(500, "Server error")) else Result.success(similarTitles)
+
+    override suspend fun home(): Result<List<HomeSection>> {
+        homeCalls++
+        return if (failHome) Result.failure(ApiException(503, "Server unavailable")) else Result.success(homeSections)
     }
 
     override suspend fun getTitle(id: UUID) = titles.find { it.id == id }?.let { Result.success(it) }
@@ -131,5 +166,51 @@ class FakeWatchlistRepository(val items: MutableList<WatchlistItemRead> = mutabl
         if (failRemove) return Result.failure(ApiException(500, "Server error"))
         items.removeAll { it.title.id == titleId }
         return Result.success(Unit)
+    }
+}
+
+fun chatResponse(reply: String, recommendations: List<Recommendation> = emptyList(), tools: List<String> = emptyList()) =
+    ChatResponse(reply, recommendations, tools.map { ToolCall(it, emptyMap()) })
+
+class FakeAssistantRepository : AssistantRepository {
+    val requests = mutableListOf<List<ChatMessage>>()
+    var reply: ChatResponse = chatResponse("Try Arrival.")
+    var failWith: String? = null
+    /** Set to hold the answer back until the test completes it (to see the "thinking" state). */
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun chat(messages: List<ChatMessage>): Result<ChatResponse> {
+        requests += messages
+        gate?.await()
+        failWith?.let { return Result.failure(ApiException(503, it)) }
+        return Result.success(reply)
+    }
+}
+
+fun stats(
+    months: List<MonthCount> = (1..12).map { MonthCount("2026-%02d".format(it), 0, 0, 0) },
+    ratings: Map<Int, Int> = emptyMap(),
+    completed: Triple<Int, Int, Int> = Triple(0, 0, 0),
+    movieMinutes: Int = 0,
+) = StatsRead(
+    byType = listOf(
+        TypeStats(TitleType.MOVIE, completed.first, 0, 0, null, BigDecimal.ZERO),
+        TypeStats(TitleType.SERIES, completed.second, 0, 0, null, BigDecimal.ZERO),
+        TypeStats(TitleType.GAME, completed.third, 0, 0, null, BigDecimal("12.5")),
+    ),
+    movieMinutesWatched = movieMinutes,
+    topGenres = listOf(GenreCount("Science Fiction", 2)),
+    watchlistSize = 3,
+    ratingDistribution = (1..10).map { RatingCount(it, ratings[it] ?: 0) },
+    completedByMonth = months,
+)
+
+class FakeStatsRepository(var stats: StatsRead = stats()) : StatsRepository {
+    var failWith: String? = null
+    var calls = 0
+
+    override suspend fun mine(): Result<StatsRead> {
+        calls++
+        return failWith?.let { Result.failure(ApiException(503, it)) } ?: Result.success(stats)
     }
 }

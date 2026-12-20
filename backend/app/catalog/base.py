@@ -24,6 +24,10 @@ class CatalogItem(BaseModel):
     platforms: list[str] = Field(default_factory=list)
     runtime_minutes: int | None = None
     poster_url: str | None = None
+    # Public rating on a 0-10 scale and how many votes it comes from (TMDB users, IGDB critics
+    # and users); the vote count doubles as popularity.
+    public_rating: float | None = None
+    rating_count: int | None = None
     details: dict[str, Any] = Field(default_factory=dict)
     # True when this already has everything get_details() would return.
     complete: bool = False

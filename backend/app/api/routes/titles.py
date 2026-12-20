@@ -7,6 +7,7 @@ from app.api.deps import CatalogDep, CurrentUser, EmbedderDep, SessionDep, Sessi
 from app.models import TitleType
 from app.schemas.title import DiscoverResult, TitleRead
 from app.services import catalog as catalog_service
+from app.services import recommendations
 from app.services import search as search_service
 from app.services.embeddings import embed_titles_in_background
 from app.services.search import SearchMode
@@ -83,3 +84,16 @@ async def get_title(
     # Details add creators and full genres: re-embed if the description changed.
     background.add_task(embed_titles_in_background, session_factory, embedder, [title.id])
     return TitleRead.model_validate(title)
+
+
+@router.get("/{title_id}/similar")
+async def similar_titles(
+    title_id: uuid.UUID,
+    session: SessionDep,
+    _: CurrentUser,
+    limit: Annotated[int, Query(ge=1, le=30)] = 12,
+) -> list[TitleRead]:
+    """Titles of the same type with a similar description (nearest embeddings). Empty until
+    the title is embedded, which happens shortly after it first enters the catalog."""
+    titles = await recommendations.similar_titles(session, title_id, limit)
+    return [TitleRead.model_validate(t) for t in titles]

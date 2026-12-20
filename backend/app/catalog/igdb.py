@@ -21,7 +21,7 @@ COVER_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big/{image_id}.jp
 _FIELDS = (
     "name, summary, first_release_date, genres.name, platforms.name, cover.image_id, "
     "game_modes.name, involved_companies.developer, involved_companies.company.name, "
-    "total_rating_count"
+    "total_rating, total_rating_count"
 )
 
 # IGDB game_types worth logging. Leaves out DLC (1), bundles (3), mods (5), episodes (6),
@@ -145,5 +145,8 @@ class IgdbProvider:
             creators=[c["company"]["name"] for c in companies if c.get("developer")],
             poster_url=COVER_URL.format(image_id=cover["image_id"]) if cover else None,
             details={"game_modes": [m["name"] for m in raw.get("game_modes", [])]},
+            # IGDB rates 0-100; the app shows 0-10 everywhere.
+            public_rating=round(raw["total_rating"] / 10, 1) if raw.get("total_rating") else None,
+            rating_count=raw.get("total_rating_count"),
             complete=True,  # search already requests every field we store
         )
