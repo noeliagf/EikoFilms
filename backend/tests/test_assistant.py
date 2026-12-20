@@ -473,3 +473,17 @@ async def test_limits_are_clamped(client, auth, titles, diary, claude):
     diary_result, search_result = tool_results(claude.requests[1])
     assert len(diary_result["entries"]) == 3  # every entry, no error
     assert len(search_result["results"]) == 1  # limit 0 → 1; the long query is cut, not refused
+
+
+async def test_a_conversation_cut_mid_way_starts_with_the_user(client, auth, claude):
+    """Clients keep the last 30 messages, so the first one can be an old reply."""
+    claude.script = [answer("Sure.", [])]
+    body = {
+        "messages": [
+            {"role": "assistant", "content": "an old reply"},
+            {"role": "user", "content": "and now?"},
+        ]
+    }
+    response = await client.post("/assistant/chat", json=body, headers=auth)
+    assert response.status_code == 200, response.text
+    assert claude.requests[0]["messages"] == [{"role": "user", "content": "and now?"}]

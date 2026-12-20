@@ -1,5 +1,9 @@
-from httpx import AsyncClient
+from datetime import UTC, datetime
 
+from httpx import AsyncClient
+from sqlalchemy import update
+
+from app.models import DiaryEntry
 from tests.conftest import find_title
 
 
@@ -146,3 +150,30 @@ async def test_dropping_keeps_watchlist(client: AsyncClient, auth) -> None:
     await client.post("/watchlist", json={"title_id": movie["id"]}, headers=auth)
     await log(client, auth, title_id=movie["id"], status="dropped")
     assert len((await client.get("/watchlist", headers=auth)).json()) == 1
+
+
+async def test_ties_have_a_stable_order_across_pages(
+    client: AsyncClient, auth, session_factory
+) -> None:
+    """Entries with the same dates (e.g. logged in one transaction) page without repeats."""
+    titles = [
+        await find_title(client, auth, "dune", "movie"),
+        await find_title(client, auth, "interstellar", "movie"),
+        await find_title(client, auth, "dune", "series"),
+    ]
+    for title in titles:
+        await log(client, auth, title_id=title["id"], status="dropped")
+    async with session_factory() as session:
+        same = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+        await session.execute(update(DiaryEntry).values(created_at=same))
+        await session.commit()
+
+    pages = [
+        (await client.get("/entries", params={"limit": 1, "offset": i}, headers=auth)).json()[
+            "items"
+        ][0]
+        for i in range(3)
+    ]
+    ids = [e["id"] for e in pages]
+    assert len(set(ids)) == 3
+    assert ids == sorted(ids, reverse=True)
