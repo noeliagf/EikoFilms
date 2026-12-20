@@ -1,5 +1,7 @@
 package io.github.noeliagf.eikofilms.data.repository
 
+import io.github.noeliagf.eikofilms.api.models.ChatMessage
+import io.github.noeliagf.eikofilms.api.models.ChatResponse
 import io.github.noeliagf.eikofilms.api.models.EntryCreate
 import io.github.noeliagf.eikofilms.api.models.EntryPage
 import io.github.noeliagf.eikofilms.api.models.EntryRead
@@ -30,6 +32,11 @@ interface CatalogRepository {
     suspend fun getTitle(id: UUID): Result<TitleRead>
     suspend fun similar(id: UUID): Result<List<TitleRead>>
     suspend fun home(): Result<List<HomeSection>>
+}
+
+interface AssistantRepository {
+    /** The whole conversation, oldest first, ending with the user's message: the API keeps no state. */
+    suspend fun chat(messages: List<ChatMessage>): Result<ChatResponse>
 }
 
 interface DiaryRepository {

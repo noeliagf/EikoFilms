@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.noeliagf.eikofilms.ui.assistant.AssistantScreen
 import io.github.noeliagf.eikofilms.ui.diary.DiaryScreen
 import io.github.noeliagf.eikofilms.ui.home.HomeScreen
 import io.github.noeliagf.eikofilms.ui.search.SearchScreen
@@ -34,11 +36,12 @@ private data class Tab(val route: Any, val routeClass: KClass<*>, val label: Str
 private val tabs = listOf(
     Tab(HomeRoute, HomeRoute::class, "Home", Icons.Default.Home),
     Tab(SearchRoute(), SearchRoute::class, "Search", Icons.Default.Search),
+    Tab(AssistantRoute, AssistantRoute::class, "Assistant", Icons.Default.Forum),
     Tab(DiaryRoute, DiaryRoute::class, "Diary", Icons.AutoMirrored.Filled.MenuBook),
     Tab(WatchlistRoute, WatchlistRoute::class, "Watchlist", Icons.Default.Bookmark),
 )
 
-/** The logged-in app: four tabs at the bottom, and title details pushed on top. */
+/** The logged-in app: five tabs at the bottom, and title details pushed on top. */
 @Composable
 fun MainScaffold() {
     val navController = rememberNavController()
@@ -81,6 +84,7 @@ fun MainScaffold() {
                     },
                 )
             }
+            composable<AssistantRoute> { AssistantScreen(onOpenTitle = openTitle) }
             composable<DiaryRoute> { DiaryScreen(onOpenTitle = openTitle) }
             composable<SearchRoute> { SearchScreen(onOpenTitle = openTitle) }
             composable<WatchlistRoute> { WatchlistScreen(onOpenTitle = openTitle) }

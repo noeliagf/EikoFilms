@@ -102,9 +102,11 @@ cd backend
 PYTHONPATH=. uv run python scripts/export_openapi.py
 ```
 
-Four tabs: **Home** (rows of posters: what you're in the middle of, your watchlist, "because you
+Five tabs: **Home** (rows of posters: what you're in the middle of, your watchlist, "because you
 loved X" and what's popular), **Search** (by name against TMDB and IGDB, or by description against
-the local catalog, with suggestions before you type), **Diary** and **Watchlist**. Title pages show
+the local catalog, with suggestions before you type), **Assistant** (chat with the AI assistant; its
+recommendations open the title page; needs Claude credentials on the API, otherwise it explains
+why it can't answer), **Diary** and **Watchlist**. Title pages show
 the public rating and a "More like this" row.
 
 For screenshots, create a demo account with a filled-in diary (needs a seeded catalog):

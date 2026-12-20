@@ -1,6 +1,12 @@
 package io.github.noeliagf.eikofilms
 
 import io.github.noeliagf.eikofilms.api.models.CatalogSource
+import io.github.noeliagf.eikofilms.api.models.ChatMessage
+import io.github.noeliagf.eikofilms.api.models.ChatResponse
+import io.github.noeliagf.eikofilms.api.models.Recommendation
+import io.github.noeliagf.eikofilms.api.models.ToolCall
+import io.github.noeliagf.eikofilms.data.repository.AssistantRepository
+import kotlinx.coroutines.CompletableDeferred
 import io.github.noeliagf.eikofilms.api.models.EntryCreate
 import io.github.noeliagf.eikofilms.api.models.EntryPage
 import io.github.noeliagf.eikofilms.api.models.EntryRead
@@ -153,5 +159,23 @@ class FakeWatchlistRepository(val items: MutableList<WatchlistItemRead> = mutabl
         if (failRemove) return Result.failure(ApiException(500, "Server error"))
         items.removeAll { it.title.id == titleId }
         return Result.success(Unit)
+    }
+}
+
+fun chatResponse(reply: String, recommendations: List<Recommendation> = emptyList(), tools: List<String> = emptyList()) =
+    ChatResponse(reply, recommendations, tools.map { ToolCall(it, emptyMap()) })
+
+class FakeAssistantRepository : AssistantRepository {
+    val requests = mutableListOf<List<ChatMessage>>()
+    var reply: ChatResponse = chatResponse("Try Arrival.")
+    var failWith: String? = null
+    /** Set to hold the answer back until the test completes it (to see the "thinking" state). */
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun chat(messages: List<ChatMessage>): Result<ChatResponse> {
+        requests += messages
+        gate?.await()
+        failWith?.let { return Result.failure(ApiException(503, it)) }
+        return Result.success(reply)
     }
 }
