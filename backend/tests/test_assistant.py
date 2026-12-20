@@ -1,5 +1,6 @@
 """Phase 4: the assistant's tool-calling loop, with a scripted fake Claude."""
 
+import json
 import uuid
 from types import SimpleNamespace
 
@@ -13,11 +14,10 @@ from app.assistant.prompts import ANSWER_SCHEMA
 from app.assistant.service import MAX_STEPS, REFUSAL_REPLY
 from app.assistant.tools import TOOL_SCHEMAS
 from app.core.config import Settings
-from app.main import build_claude
+from app.main import app, build_claude
 from app.models import TitleType
 from app.services.catalog import upsert_titles
 from app.services.embeddings import embed_all
-from app.services.errors import DomainError
 from tests.fakes import FakeClaude, answer, item, tool_calls, tool_results
 from tests.test_search import CATALOG
 
@@ -333,11 +333,23 @@ def no_credentials(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))  # no `ant auth login` profile in an empty home
 
 
-async def test_not_configured_is_503(no_credentials):
+async def test_no_credentials_means_no_client(no_credentials):
     state = SimpleNamespace(claude=anthropic.AsyncAnthropic())
     request = Request({"type": "http", "app": SimpleNamespace(state=state)})
-    with pytest.raises(DomainError, match="not configured"):
-        get_claude(request)
+    assert get_claude(request) is None
+
+
+async def test_not_configured_checks_login_and_body_first(client, auth):
+    """Without Claude: anonymous → 401, malformed → 422, and only a valid request → 503."""
+    app.dependency_overrides[get_claude] = lambda: None
+    hi = {"messages": [{"role": "user", "content": "hi"}]}
+
+    assert (await client.post("/assistant/chat", json=hi)).status_code == 401
+    bad = await client.post("/assistant/chat", json={"messages": []}, headers=auth)
+    assert bad.status_code == 422
+    response = await client.post("/assistant/chat", json=hi, headers=auth)
+    assert response.status_code == 503
+    assert "not configured" in response.json()["detail"]
 
 
 async def test_configured_client_is_returned():
@@ -380,8 +392,7 @@ async def test_a_broken_profile_does_not_stop_the_api(monkeypatch, tmp_path):
     monkeypatch.setenv("ANTHROPIC_PROFILE", "nope")
     assert build_claude(Settings(anthropic_api_key="")) is None
     request = Request({"type": "http", "app": SimpleNamespace(state=SimpleNamespace(claude=None))})
-    with pytest.raises(DomainError, match="not configured"):
-        get_claude(request)
+    assert get_claude(request) is None
 
 
 async def test_key_from_settings_is_used(monkeypatch):
@@ -396,3 +407,99 @@ async def test_bad_credentials_say_not_configured(client, auth, claude):
     )
     assert response.status_code == 503
     assert response.json()["detail"] == "The assistant is not configured"
+
+
+# --- Schemas the API accepts ---------------------------------------------------------------
+
+# Strict tool use and JSON outputs reject these with a 400 (structured outputs, schema rules).
+_UNSUPPORTED = {
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+    "minLength",
+    "maxLength",
+    "maxItems",
+    "oneOf",
+    "not",
+    "$ref",
+}
+
+
+def _walk(schema, path="$"):
+    if isinstance(schema, dict):
+        yield path, schema
+        for key, value in schema.items():
+            yield from _walk(value, f"{path}.{key}")
+    elif isinstance(schema, list):
+        for i, value in enumerate(schema):
+            yield from _walk(value, f"{path}[{i}]")
+
+
+@pytest.mark.parametrize(
+    "name, schema",
+    [(t["name"], t["input_schema"]) for t in TOOL_SCHEMAS] + [("answer", ANSWER_SCHEMA)],
+)
+def test_schemas_use_only_what_strict_mode_accepts(name, schema):
+    for path, node in _walk(schema):
+        if path.endswith(".properties"):
+            continue  # property names, not keywords
+        assert not _UNSUPPORTED & node.keys(), f"{name} {path}: {_UNSUPPORTED & node.keys()}"
+        assert node.get("minItems", 0) in (0, 1), f"{name} {path}: minItems"
+        if node.get("type") == "object":
+            assert node.get("additionalProperties") is False, f"{name} {path}"
+        if "anyOf" in node:
+            assert not {"type", "properties"} & node.keys(), f"{name} {path}: anyOf + type"
+
+
+def test_schemas_stay_within_the_documented_limits():
+    assert all(t["strict"] for t in TOOL_SCHEMAS)
+    assert len(TOOL_SCHEMAS) <= 20
+    schemas = [t["input_schema"] for t in TOOL_SCHEMAS] + [ANSWER_SCHEMA]
+    properties = [
+        (node, name, prop)
+        for schema in schemas
+        for _, node in _walk(schema)
+        if node.get("type") == "object"
+        for name, prop in node.get("properties", {}).items()
+    ]
+    optional = [n for node, n, _ in properties if n not in node.get("required", [])]
+    unions = [
+        n for _, n, prop in properties if "anyOf" in prop or isinstance(prop.get("type"), list)
+    ]
+    assert len(optional) <= 24
+    assert len(unions) <= 16
+
+
+@pytest.mark.parametrize(
+    "call, error",
+    [
+        (
+            ("get_my_diary", {"type": None, "status": None, "min_rating": 11, "limit": 5}),
+            "1 and 10",
+        ),
+        (("get_my_diary", {"type": None, "status": None, "min_rating": 0, "limit": 5}), "1 and 10"),
+        (("search_catalog", {"query": "   ", "type": None, "limit": 5}), "empty"),
+    ],
+)
+async def test_out_of_range_arguments_go_back_as_errors(client, auth, claude, call, error):
+    claude.script = [tool_calls(call), answer("Sorry.", [])]
+    await ask(client, auth, "hi")
+    result = claude.requests[1]["messages"][-1]["content"][0]
+    assert result["is_error"] is True
+    assert error in json.loads(result["content"])["error"]
+
+
+async def test_limits_are_clamped(client, auth, titles, diary, claude):
+    claude.script = [
+        tool_calls(
+            ("get_my_diary", {"type": None, "status": None, "min_rating": None, "limit": 500}),
+            ("search_catalog", {"query": "x" * 1000, "type": None, "limit": 0}),
+        ),
+        answer("ok", []),
+    ]
+    await ask(client, auth, "hi")
+    diary_result, search_result = tool_results(claude.requests[1])
+    assert len(diary_result["entries"]) == 3  # every entry, no error
+    assert len(search_result["results"]) == 1  # limit 0 → 1; the long query is cut, not refused

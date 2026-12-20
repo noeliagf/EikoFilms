@@ -2,6 +2,10 @@
 
 Each tool has a JSON schema (what Claude sees) and a handler (what runs here). Schemas are
 `strict`: the API guarantees Claude's arguments match them, so handlers can trust the shape.
+
+Strict schemas only accept part of JSON Schema: numeric and string limits (`minimum`,
+`maxLength`...) are rejected with a 400. Ranges go in the descriptions and the handlers enforce
+them. tests/test_assistant.py checks every schema against those rules.
 """
 
 import uuid
@@ -50,8 +54,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             {
                 "type": _nullable({"type": "string", "enum": _TYPES}),
                 "status": _nullable({"type": "string", "enum": _STATUSES}),
-                "min_rating": _nullable({"type": "integer", "minimum": 1, "maximum": 10}),
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                "min_rating": _nullable(
+                    {"type": "integer", "description": "Only entries rated at least this, 1-10"}
+                ),
+                "limit": {"type": "integer", "description": "How many entries, 1-50"},
             }
         ),
     },
@@ -81,9 +87,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "strict": True,
         "input_schema": _object(
             {
-                "query": {"type": "string", "minLength": 1, "maxLength": 300},
+                "query": {"type": "string", "description": "What to look for, 1-300 characters"},
                 "type": _nullable({"type": "string", "enum": _TYPES}),
-                "limit": {"type": "integer", "minimum": 1, "maximum": 15},
+                "limit": {"type": "integer", "description": "How many results, 1-15"},
             }
         ),
     },
@@ -120,6 +126,11 @@ def _title_brief(title: Title, ctx: ToolContext) -> dict[str, Any]:
     }
 
 
+def _bounded(value: int, low: int, high: int) -> int:
+    """Limits Claude asks for are clamped rather than refused: a bigger page is not an error."""
+    return max(low, min(high, value))
+
+
 def _clip(text: str | None, limit: int) -> str | None:
     if text is None or len(text) <= limit:
         return text
@@ -127,6 +138,9 @@ def _clip(text: str | None, limit: int) -> str | None:
 
 
 async def get_my_diary(ctx: ToolContext, type, status, min_rating, limit) -> dict[str, Any]:
+    if min_rating is not None and not 1 <= min_rating <= 10:
+        raise ToolInputError("min_rating must be between 1 and 10")
+    limit = _bounded(limit, 1, 50)
     entries, total = await diary_service.list_entries(
         ctx.session,
         ctx.user_id,
@@ -169,6 +183,10 @@ async def get_my_watchlist(ctx: ToolContext, type) -> dict[str, Any]:
 
 
 async def search_catalog(ctx: ToolContext, query, type, limit) -> dict[str, Any]:
+    query = query.strip()[:300]
+    if not query:
+        raise ToolInputError("query must not be empty")
+    limit = _bounded(limit, 1, 15)
     hits = await search_service.discover(
         ctx.session, ctx.embedder, query, TitleType(type) if type else None, limit=limit
     )
