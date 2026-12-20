@@ -68,17 +68,27 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 SessionFactoryDep = Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)]
 
 
-def get_claude(request: Request) -> AsyncAnthropic:
-    """The Claude client, created once at startup (it only connects when used)."""
+def get_claude(request: Request) -> AsyncAnthropic | None:
+    """The Claude client, created once at startup (it only connects when used), or None when
+    there are no credentials: an unconfigured client fails with a bare TypeError (a 500).
+
+    Returning None instead of raising here lets the route check the login and the body first:
+    a dependency that raises would answer 503 even to anonymous or malformed requests.
+    """
     claude: AsyncAnthropic | None = request.app.state.claude
     if claude is None or (
         claude.api_key is None and claude.auth_token is None and claude.credentials is None
     ):
-        # Otherwise the SDK fails on the first request with a bare TypeError (a 500).
+        return None
+    return claude
+
+
+def require_claude(claude: AsyncAnthropic | None) -> AsyncAnthropic:
+    if claude is None:
         raise AssistantUnavailableError(
             "The assistant is not configured: set ANTHROPIC_API_KEY or run `ant auth login`"
         )
     return claude
 
 
-ClaudeDep = Annotated[AsyncAnthropic, Depends(get_claude)]
+ClaudeDep = Annotated[AsyncAnthropic | None, Depends(get_claude)]
