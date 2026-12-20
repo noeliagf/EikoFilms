@@ -24,7 +24,10 @@ class LoginScreenTest {
 
     private val auth = FakeAuthRepository()
 
-    private fun show() = compose.setContent { LoginScreen(LoginViewModel(auth)) }
+    private fun show() {
+        val viewModel = LoginViewModel(auth)
+        compose.setContent { LoginScreen(viewModel) }
+    }
 
     @Test
     fun `log in is enabled only once both fields are filled`() {

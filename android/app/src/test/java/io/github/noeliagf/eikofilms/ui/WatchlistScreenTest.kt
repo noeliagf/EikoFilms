@@ -26,7 +26,10 @@ class WatchlistScreenTest {
     private val watchlist = FakeWatchlistRepository(mutableListOf(severance))
     private val opened = mutableListOf<UUID>()
 
-    private fun show() = compose.setContent { WatchlistScreen(onOpenTitle = { opened += it }, viewModel = WatchlistViewModel(watchlist)) }
+    private fun show() {
+        val viewModel = WatchlistViewModel(watchlist)
+        compose.setContent { WatchlistScreen(onOpenTitle = { opened += it }, viewModel = viewModel) }
+    }
 
     @Test
     fun `lists titles with their note and opens one on tap`() {
