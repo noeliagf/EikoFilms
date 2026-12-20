@@ -40,7 +40,7 @@ object NetworkModule {
         .readTimeout(30, TimeUnit.SECONDS) // searches wait on TMDB and IGDB
         // The assistant may look several things up before it answers: give it longer.
         .addInterceptor { chain ->
-            val slow = chain.request().url.encodedPath.startsWith("/assistant/")
+            val slow = "/assistant/" in chain.request().url.encodedPath // also behind a path prefix
             chain.withReadTimeout(if (slow) ASSISTANT_TIMEOUT_S else 30, TimeUnit.SECONDS).proceed(chain.request())
         }
         .build()

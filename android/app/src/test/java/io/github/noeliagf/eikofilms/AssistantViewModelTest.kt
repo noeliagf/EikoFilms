@@ -100,6 +100,17 @@ class AssistantViewModelTest {
     }
 
     @Test
+    fun `an empty answer is left out of the next request`() {
+        assistant.reply = chatResponse("")
+        say("Hello")
+        say("Still there?")
+        assertEquals(
+            listOf(ChatMessage(ChatMessage.Role.USER, "Hello"), ChatMessage(ChatMessage.Role.USER, "Still there?")),
+            assistant.requests.last(),
+        )
+    }
+
+    @Test
     fun `input is capped at the API's message length`() {
         viewModel.onInputChange("a".repeat(MAX_MESSAGE_LENGTH + 10))
         assertEquals(MAX_MESSAGE_LENGTH, viewModel.state.value.input.length)

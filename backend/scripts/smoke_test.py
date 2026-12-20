@@ -537,6 +537,24 @@ async def main(base_url: str) -> int:
                 and b["watchlist_size"] == 1
             ),
         )
+        stats = (await api.get("/stats/me", headers=auth)).json()
+        entries = (await api.get("/entries", params={"limit": 100}, headers=auth)).json()["items"]
+        rated = sum(1 for e in entries if e["rating"] is not None)
+        check(
+            "rating_distribution: 1-10, counts add up to the rated entries",
+            [r["rating"] for r in stats["rating_distribution"]] == list(range(1, 11))
+            and sum(r["count"] for r in stats["rating_distribution"]) == rated,
+            stats["rating_distribution"],
+        )
+        months = stats["completed_by_month"]
+        completed = {t["type"]: t["completed"] for t in stats["by_type"]}
+        check(
+            "completed_by_month: 12 months up to this one, adding up to the completed per type",
+            len(months) == 12
+            and months[-1]["month"] == time.strftime("%Y-%m")
+            and all(sum(m[t] for m in months) == completed[t] for t in ("movie", "series", "game")),
+            (months[-1], completed),
+        )
         expect(
             "other user's stats are empty",
             await api.get("/stats/me", headers=other_auth),
@@ -633,6 +651,91 @@ async def main(base_url: str) -> int:
             f"status codes: {codes}",
         )
 
+        # ------------------------------------------------------- home and similar
+        start("Home and similar titles")
+        mine = {e["title"]["id"] for e in entries} | {
+            i["title"]["id"] for i in (await api.get("/watchlist", headers=auth)).json()
+        }
+        r = expect(
+            "GET /home",
+            await api.get("/home", headers=auth),
+            200,
+            lambda b: b["sections"] and all(s["titles"] for s in b["sections"]),
+        )
+        sections = {s["key"]: s for s in r.json()["sections"]} if r.status_code == 200 else {}
+        check(
+            "home: in progress, then the watchlist, then picks and popular rows",
+            list(sections)[:2] == ["continue", "watchlist"]
+            and any(k.startswith("popular:") for k in sections),
+            list(sections),
+        )
+        recommended = {
+            t["id"]
+            for key, s in sections.items()
+            if key not in ("continue", "watchlist")
+            for t in s["titles"]
+        }
+        check(
+            "home never recommends what you already logged or saved",
+            not recommended & mine,
+            recommended & mine,
+        )
+        check(
+            "home titles all have posters",
+            all(t["poster_url"] for s in sections.values() for t in s["titles"]),
+        )
+        expect("/home without token → 401", await api.get("/home"), 401)
+        expect(
+            "other user's home has no personal rows",
+            await api.get("/home", headers=other_auth),
+            200,
+            lambda b: {s["key"] for s in b["sections"]}.isdisjoint({"continue", "watchlist"}),
+        )
+
+        def similar(title_id: str, **params):
+            return api.get(f"/titles/{title_id}/similar", params=params, headers=auth)
+
+        expect(
+            "similar to Dune: other movies, not itself",
+            await similar(dune["id"]),
+            200,
+            lambda b: (
+                b and dune["id"] not in {t["id"] for t in b} and {t["type"] for t in b} == {"movie"}
+            ),
+        )
+        expect("similar limit=5", await similar(dune["id"], limit=5), 200, lambda b: len(b) <= 5)
+        expect("similar limit=31 → 422", await similar(dune["id"], limit=31), 422)
+        expect(
+            "similar to an unknown id → []",
+            await similar("00000000-0000-0000-0000-000000000000"),
+            200,
+            lambda b: b == [],
+        )
+        expect("similar without token → 401", await api.get(f"/titles/{dune['id']}/similar"), 401)
+
+        # -------------------------------------------------------------- assistant
+        # Validation only: a real answer calls Claude, which costs money.
+        start("Assistant (validation only, no Claude calls)")
+
+        def chat(messages):
+            return api.post("/assistant/chat", json={"messages": messages}, headers=auth)
+
+        expect("chat without token → 401", await api.post("/assistant/chat", json={}), 401)
+        expect("no messages → 422", await chat([]), 422)
+        expect(
+            "last message from the assistant → 422",
+            await chat(
+                [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hey"}]
+            ),
+            422,
+        )
+        expect(
+            "message over 4000 characters → 422",
+            await chat([{"role": "user", "content": "a" * 4001}]),
+            422,
+        )
+        expect("31 messages → 422", await chat([{"role": "user", "content": "hi"}] * 31), 422)
+
         # ------------------------------------------------------------- concurrency
         start("Load")
         queries = [
@@ -671,7 +774,15 @@ async def main(base_url: str) -> int:
             await api.get("/openapi.json"),
             200,
             lambda b: (
-                {"search_titles", "discover_titles", "create_entry", "get_my_stats"}
+                {
+                    "search_titles",
+                    "discover_titles",
+                    "create_entry",
+                    "get_my_stats",
+                    "get_home",
+                    "similar_titles",
+                    "chat",
+                }
                 <= {op["operationId"] for p in b["paths"].values() for op in p.values()}
             ),
         )

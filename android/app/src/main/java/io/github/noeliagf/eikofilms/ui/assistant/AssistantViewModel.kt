@@ -110,5 +110,6 @@ class AssistantViewModel @Inject constructor(private val assistant: AssistantRep
             // A long reply would otherwise make the next request fail validation.
             is ChatTurn.Assistant -> ChatMessage(ChatMessage.Role.ASSISTANT, turn.reply.take(MAX_MESSAGE_LENGTH))
         }
-    }.takeLast(MAX_HISTORY)
+    }.filter { it.content.isNotBlank() } // the API rejects empty messages
+        .takeLast(MAX_HISTORY)
 }
