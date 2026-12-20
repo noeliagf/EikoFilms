@@ -8,4 +8,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object AssistantRoute
 @Serializable data object DiaryRoute
 @Serializable data object WatchlistRoute
+@Serializable data object StatsRoute
 @Serializable data class TitleDetailRoute(val titleId: String)

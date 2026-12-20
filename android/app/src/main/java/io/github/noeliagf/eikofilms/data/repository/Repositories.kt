@@ -8,6 +8,7 @@ import io.github.noeliagf.eikofilms.api.models.EntryRead
 import io.github.noeliagf.eikofilms.api.models.EntryStatus
 import io.github.noeliagf.eikofilms.api.models.EntryUpdate
 import io.github.noeliagf.eikofilms.api.models.HomeSection
+import io.github.noeliagf.eikofilms.api.models.StatsRead
 import io.github.noeliagf.eikofilms.api.models.TitleRead
 import io.github.noeliagf.eikofilms.api.models.TitleType
 import io.github.noeliagf.eikofilms.api.models.WatchlistItemRead
@@ -37,6 +38,10 @@ interface CatalogRepository {
 interface AssistantRepository {
     /** The whole conversation, oldest first, ending with the user's message: the API keeps no state. */
     suspend fun chat(messages: List<ChatMessage>): Result<ChatResponse>
+}
+
+interface StatsRepository {
+    suspend fun mine(): Result<StatsRead>
 }
 
 interface DiaryRepository {

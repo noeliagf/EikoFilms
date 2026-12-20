@@ -26,6 +26,7 @@ import io.github.noeliagf.eikofilms.ui.assistant.AssistantScreen
 import io.github.noeliagf.eikofilms.ui.diary.DiaryScreen
 import io.github.noeliagf.eikofilms.ui.home.HomeScreen
 import io.github.noeliagf.eikofilms.ui.search.SearchScreen
+import io.github.noeliagf.eikofilms.ui.stats.StatsScreen
 import io.github.noeliagf.eikofilms.ui.title.TitleDetailScreen
 import io.github.noeliagf.eikofilms.ui.watchlist.WatchlistScreen
 import java.util.UUID
@@ -85,7 +86,10 @@ fun MainScaffold() {
                 )
             }
             composable<AssistantRoute> { AssistantScreen(onOpenTitle = openTitle) }
-            composable<DiaryRoute> { DiaryScreen(onOpenTitle = openTitle) }
+            composable<DiaryRoute> {
+                DiaryScreen(onOpenTitle = openTitle, onOpenStats = { navController.navigate(StatsRoute) })
+            }
+            composable<StatsRoute> { StatsScreen(onBack = { navController.popBackStack() }) }
             composable<SearchRoute> { SearchScreen(onOpenTitle = openTitle) }
             composable<WatchlistRoute> { WatchlistScreen(onOpenTitle = openTitle) }
             composable<TitleDetailRoute> {

@@ -1559,6 +1559,54 @@
         ],
         "title": "LoginRequest"
       },
+      "MonthCount": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "description": "YYYY-MM"
+          },
+          "movie": {
+            "type": "integer",
+            "title": "Movie"
+          },
+          "series": {
+            "type": "integer",
+            "title": "Series"
+          },
+          "game": {
+            "type": "integer",
+            "title": "Game"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "movie",
+          "series",
+          "game"
+        ],
+        "title": "MonthCount",
+        "description": "Titles completed in one month, by type."
+      },
+      "RatingCount": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating",
+          "count"
+        ],
+        "title": "RatingCount"
+      },
       "Recommendation": {
         "properties": {
           "title": {
@@ -1637,6 +1685,22 @@
           "watchlist_size": {
             "type": "integer",
             "title": "Watchlist Size"
+          },
+          "rating_distribution": {
+            "items": {
+              "$ref": "#/components/schemas/RatingCount"
+            },
+            "type": "array",
+            "title": "Rating Distribution",
+            "description": "How many entries got each rating, 1 to 10 (all ten, zeros included)"
+          },
+          "completed_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/MonthCount"
+            },
+            "type": "array",
+            "title": "Completed By Month",
+            "description": "The last 12 months, oldest first, this month included (zeros included)"
           }
         },
         "type": "object",
@@ -1644,7 +1708,9 @@
           "by_type",
           "movie_minutes_watched",
           "top_genres",
-          "watchlist_size"
+          "watchlist_size",
+          "rating_distribution",
+          "completed_by_month"
         ],
         "title": "StatsRead"
       },

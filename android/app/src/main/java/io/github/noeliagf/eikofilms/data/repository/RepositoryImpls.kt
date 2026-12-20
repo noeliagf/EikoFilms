@@ -4,6 +4,7 @@ import io.github.noeliagf.eikofilms.api.apis.AssistantApi
 import io.github.noeliagf.eikofilms.api.models.ChatMessage
 import io.github.noeliagf.eikofilms.api.models.ChatRequest
 import io.github.noeliagf.eikofilms.api.apis.AuthApi
+import io.github.noeliagf.eikofilms.api.apis.StatsApi
 import io.github.noeliagf.eikofilms.api.apis.DiaryApi
 import io.github.noeliagf.eikofilms.api.apis.HomeApi
 import io.github.noeliagf.eikofilms.api.apis.TitlesApi
@@ -53,6 +54,10 @@ class CatalogRepositoryImpl @Inject constructor(
 
 class AssistantRepositoryImpl @Inject constructor(private val api: AssistantApi) : AssistantRepository {
     override suspend fun chat(messages: List<ChatMessage>) = apiCall { api.chat(ChatRequest(messages)) }
+}
+
+class StatsRepositoryImpl @Inject constructor(private val api: StatsApi) : StatsRepository {
+    override suspend fun mine() = apiCall { api.getMyStats() }
 }
 
 class DiaryRepositoryImpl @Inject constructor(private val api: DiaryApi) : DiaryRepository {

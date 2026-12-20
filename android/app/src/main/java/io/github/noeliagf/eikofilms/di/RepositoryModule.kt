@@ -14,6 +14,8 @@ import io.github.noeliagf.eikofilms.data.repository.CatalogRepository
 import io.github.noeliagf.eikofilms.data.repository.CatalogRepositoryImpl
 import io.github.noeliagf.eikofilms.data.repository.DiaryRepository
 import io.github.noeliagf.eikofilms.data.repository.DiaryRepositoryImpl
+import io.github.noeliagf.eikofilms.data.repository.StatsRepository
+import io.github.noeliagf.eikofilms.data.repository.StatsRepositoryImpl
 import io.github.noeliagf.eikofilms.data.repository.WatchlistRepository
 import io.github.noeliagf.eikofilms.data.repository.WatchlistRepositoryImpl
 
@@ -25,6 +27,7 @@ abstract class RepositoryModule {
     @Binds abstract fun catalog(impl: CatalogRepositoryImpl): CatalogRepository
     @Binds abstract fun assistant(impl: AssistantRepositoryImpl): AssistantRepository
     @Binds abstract fun diary(impl: DiaryRepositoryImpl): DiaryRepository
+    @Binds abstract fun stats(impl: StatsRepositoryImpl): StatsRepository
     @Binds abstract fun watchlist(impl: WatchlistRepositoryImpl): WatchlistRepository
     @Binds abstract fun tokens(impl: TokenStore): TokenSource
 }

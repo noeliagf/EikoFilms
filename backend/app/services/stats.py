@@ -1,12 +1,13 @@
 """Aggregates over the user's diary, computed in SQL."""
 
 import uuid
+from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import DiaryEntry, EntryStatus, Title, TitleType
-from app.schemas.stats import GenreCount, StatsRead, TypeStats
+from app.schemas.stats import GenreCount, MonthCount, RatingCount, StatsRead, TypeStats
 from app.services import watchlist as watchlist_service
 
 
@@ -14,7 +15,9 @@ def _count(status: EntryStatus):
     return func.count().filter(DiaryEntry.status == status)
 
 
-async def get_stats(session: AsyncSession, user_id: uuid.UUID) -> StatsRead:
+async def get_stats(
+    session: AsyncSession, user_id: uuid.UUID, today: date | None = None
+) -> StatsRead:
     mine = DiaryEntry.user_id == user_id
 
     rows = await session.execute(
@@ -65,9 +68,61 @@ async def get_stats(session: AsyncSession, user_id: uuid.UUID) -> StatsRead:
         .limit(5)
     )
 
+    ratings = dict(
+        (
+            await session.execute(
+                select(DiaryEntry.rating, func.count())
+                .where(mine, DiaryEntry.rating.is_not(None))
+                .group_by(DiaryEntry.rating)
+            )
+        ).all()
+    )
+
     return StatsRead(
         by_type=by_type,
         movie_minutes_watched=movie_minutes or 0,
         top_genres=[GenreCount(genre=g, count=n) for g, n in top_genres],
         watchlist_size=await watchlist_service.count_items(session, user_id),
+        rating_distribution=[RatingCount(rating=r, count=ratings.get(r, 0)) for r in range(1, 11)],
+        completed_by_month=await _completed_by_month(session, user_id, today or date.today()),
     )
+
+
+def _months_back(today: date, n: int) -> list[date]:
+    """First day of this month and the n-1 before it, oldest first."""
+    months = []
+    year, month = today.year, today.month
+    for _ in range(n):
+        months.append(date(year, month, 1))
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+    return months[::-1]
+
+
+async def _completed_by_month(
+    session: AsyncSession, user_id: uuid.UUID, today: date
+) -> list[MonthCount]:
+    months = _months_back(today, 12)
+    # No finish date: count it when it was logged.
+    finished = func.coalesce(DiaryEntry.finished_on, cast(DiaryEntry.created_at, Date))
+    month = func.date_trunc("month", finished).cast(Date).label("month")
+    rows = await session.execute(
+        select(month, Title.type, func.count())
+        .join(DiaryEntry.title)
+        .where(
+            DiaryEntry.user_id == user_id,
+            DiaryEntry.status == EntryStatus.COMPLETED,
+            finished >= months[0],
+            finished <= today,
+        )
+        .group_by(month, Title.type)
+    )
+    counts: dict[tuple[date, TitleType], int] = {(m, t): n for m, t, n in rows}
+    return [
+        MonthCount(
+            month=m.strftime("%Y-%m"),
+            movie=counts.get((m, TitleType.MOVIE), 0),
+            series=counts.get((m, TitleType.SERIES), 0),
+            game=counts.get((m, TitleType.GAME), 0),
+        )
+        for m in months
+    ]

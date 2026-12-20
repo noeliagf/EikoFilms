@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -53,7 +54,11 @@ import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiaryScreen(onOpenTitle: (UUID) -> Unit, viewModel: DiaryViewModel = hiltViewModel()) {
+fun DiaryScreen(
+    onOpenTitle: (UUID) -> Unit,
+    onOpenStats: () -> Unit = {},
+    viewModel: DiaryViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
@@ -78,6 +83,7 @@ fun DiaryScreen(onOpenTitle: (UUID) -> Unit, viewModel: DiaryViewModel = hiltVie
             TopAppBar(
                 title = { Text("My diary") },
                 actions = {
+                    IconButton(onClick = onOpenStats) { Icon(Icons.Default.BarChart, "Your stats") }
                     IconButton(onClick = viewModel::logout) { Icon(Icons.AutoMirrored.Filled.Logout, "Log out") }
                 },
             )

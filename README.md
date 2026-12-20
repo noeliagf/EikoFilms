@@ -106,7 +106,8 @@ Five tabs: **Home** (rows of posters: what you're in the middle of, your watchli
 loved X" and what's popular), **Search** (by name against TMDB and IGDB, or by description against
 the local catalog, with suggestions before you type), **Assistant** (chat with the AI assistant; its
 recommendations open the title page; needs Claude credentials on the API, otherwise it explains
-why it can't answer), **Diary** and **Watchlist**. Title pages show
+why it can't answer), **Diary** (with a stats screen: finished per month, your ratings, by type,
+top genres, drawn with Compose `Canvas`) and **Watchlist**. Title pages show
 the public rating and a "More like this" row.
 
 For screenshots, create a demo account with a filled-in diary (needs a seeded catalog):
@@ -235,7 +236,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | POST   | `/watchlist`            | Add a title                                          |
 | PATCH  | `/watchlist/{title_id}` | Change priority or note                              |
 | DELETE | `/watchlist/{title_id}` | Remove a title                                       |
-| GET    | `/stats/me`             | Totals, average ratings, hours played, top genres    |
+| GET    | `/stats/me`             | Totals, ratings, hours, genres, finished per month   |
 
 ## Roadmap
 
