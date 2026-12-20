@@ -29,6 +29,12 @@ openApiGenerate {
             "sourceFolder" to "src/main/kotlin",
         ),
     )
+    // Free-form JSON (e.g. the arguments of an assistant tool call) becomes a JsonElement:
+    // the default, Map<String, Any>, can't be serialized by kotlinx.serialization.
+    typeMappings.set(mapOf("AnyType" to "JsonElement"))
+    importMappings.set(mapOf("JsonElement" to "kotlinx.serialization.json.JsonElement"))
+    // Start from an empty folder, so models removed from the API don't linger.
+    cleanupOutput.set(true)
     // Only the code: no README, docs or test stubs.
     generateApiDocumentation.set(false)
     generateModelDocumentation.set(false)

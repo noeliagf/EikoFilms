@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     # Where the model is downloaded (~220 MB) the first time it's used. Gitignored.
     embedding_cache_dir: str = ".cache/fastembed"
 
+    # AI assistant (Claude). Empty key: the SDK falls back to ANTHROPIC_API_KEY or an
+    # `ant auth login` profile; with neither, /assistant/chat answers 503.
+    anthropic_api_key: str = ""
+    assistant_model: str = "claude-opus-5-5"
+    assistant_effort: str = "medium"  # low | medium | high | xhigh | max
+
 
 @lru_cache
 def get_settings() -> Settings:

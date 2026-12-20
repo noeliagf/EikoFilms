@@ -37,7 +37,10 @@ class DiaryScreenTest {
 
     private val opened = mutableListOf<UUID>()
 
-    private fun show() = compose.setContent { DiaryScreen(onOpenTitle = { opened += it }, viewModel = DiaryViewModel(diary, auth)) }
+    private fun show() {
+        val viewModel = DiaryViewModel(diary, auth)
+        compose.setContent { DiaryScreen(onOpenTitle = { opened += it }, viewModel = viewModel) }
+    }
 
     /** Row order matches the repository's, so the first "More" button belongs to Dune. */
     private fun openDeleteDialogForDune() {

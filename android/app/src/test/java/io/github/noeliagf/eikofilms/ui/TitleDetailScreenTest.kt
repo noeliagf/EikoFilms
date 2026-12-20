@@ -44,9 +44,10 @@ class TitleDetailScreenTest {
 
     private fun show(title: TitleRead) = show(title.id)
 
-    private fun show(id: UUID) = compose.setContent {
+    private fun show(id: UUID) {
         val handle = SavedStateHandle(mapOf("titleId" to id.toString()))
-        TitleDetailScreen(onBack = {}, viewModel = TitleDetailViewModel(handle, catalog, diary, watchlist))
+        val viewModel = TitleDetailViewModel(handle, catalog, diary, watchlist)
+        compose.setContent { TitleDetailScreen(onBack = {}, viewModel = viewModel) }
     }
 
     private fun inWatchlist(title: TitleRead) =

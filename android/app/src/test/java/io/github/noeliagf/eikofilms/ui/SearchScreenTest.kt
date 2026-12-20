@@ -24,7 +24,10 @@ class SearchScreenTest {
     private val catalog = FakeCatalogRepository()
     private val opened = mutableListOf<UUID>()
 
-    private fun show() = compose.setContent { SearchScreen(onOpenTitle = { opened += it }, viewModel = SearchViewModel(catalog)) }
+    private fun show() {
+        val viewModel = SearchViewModel(catalog)
+        compose.setContent { SearchScreen(onOpenTitle = { opened += it }, viewModel = viewModel) }
+    }
 
     /** The ViewModel waits for typing to pause (debounce): skip that wait in virtual time. */
     private fun typeAndWait(text: String) {
