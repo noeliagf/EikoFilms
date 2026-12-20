@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "eikofilms": {
+      "command": "uv",
+      "args": ["run", "--directory", "backend", "python", "-m", "app.mcp_server"],
+      "env": {
+        "MCP_USER_EMAIL": "${MCP_USER_EMAIL:-demo@eikofilms.dev}"
+      }
+    }
+  }
+}

@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     assistant_model: str = "claude-opus-5-5"
     assistant_effort: str = "medium"  # low | medium | high | xhigh | max
 
+    # MCP server (stdio): it acts as this user. Run it with `python -m app.mcp_server`.
+    mcp_user_email: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -10,6 +10,7 @@ dependencies = [
     "email-validator>=2.4.0",
     "fastapi[standard]>=0.168.1",
     "fastembed>=0.10.0",
+    "mcp>=1",
     "pgvector>=0.5.1",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
