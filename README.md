@@ -31,13 +31,14 @@ EikoFilms/
 │   ├── migrations/       Alembic migrations
 │   └── tests/
 ├── android/              Android app (Kotlin, Jetpack Compose, Hilt, Retrofit)
-├── openapi/              API contract; the mobile clients are generated from it
+├── ios/                  iOS app (SwiftUI, Swift Charts; no third-party dependencies)
+├── openapi/              API contract; Android generates its client from it, iOS tests against it
 ├── docker/               local infrastructure (PostgreSQL init scripts)
 ├── docker-compose.yml    PostgreSQL 17 + pgvector
 └── .github/workflows/    CI
 ```
 
-Planned: `ios/`, `docs/`.
+Planned: `docs/`.
 
 ## Running locally
 
@@ -120,6 +121,45 @@ PYTHONPATH=. uv run python scripts/seed_demo_user.py   # screens@eikofilms.dev /
 Architecture: single activity, Compose UI with type-safe Navigation, MVVM (`ViewModel` +
 `StateFlow`), Hilt for dependency injection, repositories over the generated API, and the JWT
 stored in DataStore encrypted with Tink using a key kept in the Android Keystore.
+
+### iOS app
+
+Requirements: Xcode 16 or later. Minimum iOS 18.
+
+```bash
+open ios/EikoFilms.xcodeproj     # pick an iPhone simulator and press Run (⌘R), API running
+```
+
+The simulator shares your Mac's network, so the app reaches the API at `http://localhost:8000`
+with no extra step (change `API_BASE_URL` in the build settings to point it elsewhere). The same
+five tabs and screens as on Android, in SwiftUI: stats are drawn with Swift Charts (tap a month to
+see its breakdown), and the JWT is kept in the Keychain.
+
+Tests (⌘U in Xcode, or from a terminal):
+
+```bash
+cd ios
+xcodebuild test -project EikoFilms.xcodeproj -scheme EikoFilms \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+- **Unit tests** (Swift Testing): every view model against an in-memory fake backend (debounced
+  search where a newer query wins over a slower older one, optimistic deletes that undo on
+  failure, the chat history kept within the API's limits…), and the HTTP client against a stubbed
+  `URLProtocol` (auth header, a 401 logs you out, FastAPI error messages, dates).
+- **Contract tests**: instead of generating code, the tests read `openapi/openapi.json`, build
+  example responses from its schemas (with every field, and with only the required ones) and
+  decode them into the Swift models; requests may only send fields the API knows. A backend
+  change that breaks the app fails here, not on a phone.
+- **UI tests** (XCUITest): log in, open a title from Home, log it, find it in the diary; a wrong
+  password; ask the assistant. The app is launched with `-ui-testing`, which swaps the network for
+  a small in-memory demo backend, so they need no server.
+
+The Xcode project is generated (`ios/scripts/generate_project.py`) and uses folder-synchronized
+groups: new Swift files under `EikoFilms/`, `EikoFilmsTests/` or `EikoFilmsUITests/` are picked
+up without touching the project. Architecture: MVVM with `@Observable` view models on the main
+actor, `async`/`await` services behind protocols (the real `APIClient`, the demo backend and the
+test fakes all implement them), and a `NavigationStack` per tab.
 
 ### Semantic search and its evaluation
 
@@ -246,5 +286,5 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 - [x] **Phase 3** — embeddings, hybrid search, RAG evaluation set
 - [x] **Phase 4** — AI assistant with tool calling
 - [x] **Phase 5** — MCP server
-- [ ] **Phase 6** — iOS app
+- [x] **Phase 6** — iOS app
 - [ ] **Phase 7** — polish, metrics and demos

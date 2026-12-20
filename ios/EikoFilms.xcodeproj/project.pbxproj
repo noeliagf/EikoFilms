@@ -1,0 +1,263 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		EA48666EEC4BE6835411A27E = {isa = PBXContainerItemProxy; containerPortal = 1781F676DEDF5767F3243DB0; proxyType = 1; remoteGlobalIDString = 147982BEBBBCF1EA792C8730; remoteInfo = EikoFilms; };
+		29118AA04B63731A915B731C = {isa = PBXContainerItemProxy; containerPortal = 1781F676DEDF5767F3243DB0; proxyType = 1; remoteGlobalIDString = 147982BEBBBCF1EA792C8730; remoteInfo = EikoFilms; };
+		5141EFFF35ACD6C51F274E4D /* EikoFilms.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EikoFilms.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		68D128FAC7073081D8355714 /* EikoFilmsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EikoFilmsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		85B425BA2410BA9D460C740C /* EikoFilmsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EikoFilmsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3DFE442710E429386E53D077 /* EikoFilms */ = {isa = PBXFileSystemSynchronizedRootGroup; path = EikoFilms; sourceTree = "<group>"; };
+		CEC4290FD49D87B0F83D52CD /* EikoFilmsTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = EikoFilmsTests; sourceTree = "<group>"; };
+		A1EAFDDB6E458CBFD007654E /* EikoFilmsUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = EikoFilmsUITests; sourceTree = "<group>"; };
+		C8E861EA493B65F76FEADB32 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5CED10CA8335FBF5C2F262D5 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		71D5C8DD194F113FA882DF73 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AD3D863858E44A74350712C1 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		EC51286CCF903911EFA27E6B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		39E1A3B9DCD3E764600829BB = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		3DCF7B5B48304E44CD19113F = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		00151110D9B46F95CD7F0661 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A42D77CF3C9AD57AE050D083 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		88932FD6DD0EDC80FBF1C921 = {isa = PBXGroup; children = (3DFE442710E429386E53D077, CEC4290FD49D87B0F83D52CD, A1EAFDDB6E458CBFD007654E, D71BD8A0B6A6AA54EDBA6454, ); sourceTree = "<group>"; };
+		D71BD8A0B6A6AA54EDBA6454 /* Products */ = {isa = PBXGroup; children = (5141EFFF35ACD6C51F274E4D, 68D128FAC7073081D8355714, 85B425BA2410BA9D460C740C, ); name = Products; sourceTree = "<group>"; };
+		147982BEBBBCF1EA792C8730 /* EikoFilms */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B42CCE1C089454B0952E498A;
+			buildPhases = (C8E861EA493B65F76FEADB32, 5CED10CA8335FBF5C2F262D5, 71D5C8DD194F113FA882DF73, );
+			buildRules = ( );
+			dependencies = ();
+			fileSystemSynchronizedGroups = (3DFE442710E429386E53D077, );
+			name = EikoFilms;
+			packageProductDependencies = ( );
+			productName = EikoFilms;
+			productReference = 5141EFFF35ACD6C51F274E4D;
+			productType = "com.apple.product-type.application";
+		};
+		208C54D1C19CFF7994A925A1 /* EikoFilmsTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 426858C98D729FFA048AA963;
+			buildPhases = (AD3D863858E44A74350712C1, EC51286CCF903911EFA27E6B, 39E1A3B9DCD3E764600829BB, );
+			buildRules = ( );
+			dependencies = (948D90978E3E9713CED5C5B0, );
+			fileSystemSynchronizedGroups = (CEC4290FD49D87B0F83D52CD, );
+			name = EikoFilmsTests;
+			packageProductDependencies = ( );
+			productName = EikoFilmsTests;
+			productReference = 68D128FAC7073081D8355714;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		97C515563B93F0FA83F38612 /* EikoFilmsUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D9BBD40220C698D9B7BE8ED0;
+			buildPhases = (3DCF7B5B48304E44CD19113F, 00151110D9B46F95CD7F0661, A42D77CF3C9AD57AE050D083, );
+			buildRules = ( );
+			dependencies = (6D9450418977160E73409EAD, );
+			fileSystemSynchronizedGroups = (A1EAFDDB6E458CBFD007654E, );
+			name = EikoFilmsUITests;
+			packageProductDependencies = ( );
+			productName = EikoFilmsUITests;
+			productReference = 85B425BA2410BA9D460C740C;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		1781F676DEDF5767F3243DB0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					147982BEBBBCF1EA792C8730 = { CreatedOnToolsVersion = 27.0; };
+					208C54D1C19CFF7994A925A1 = { CreatedOnToolsVersion = 27.0; TestTargetID = 147982BEBBBCF1EA792C8730; };
+					97C515563B93F0FA83F38612 = { CreatedOnToolsVersion = 27.0; TestTargetID = 147982BEBBBCF1EA792C8730; };
+				};
+			};
+			buildConfigurationList = 9D9F3DD0CE1139C716A107A9;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 88932FD6DD0EDC80FBF1C921;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D71BD8A0B6A6AA54EDBA6454;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (147982BEBBBCF1EA792C8730, 208C54D1C19CFF7994A925A1, 97C515563B93F0FA83F38612, );
+		};
+		948D90978E3E9713CED5C5B0 = {isa = PBXTargetDependency; target = 147982BEBBBCF1EA792C8730; targetProxy = EA48666EEC4BE6835411A27E; };
+		6D9450418977160E73409EAD = {isa = PBXTargetDependency; target = 147982BEBBBCF1EA792C8730; targetProxy = 29118AA04B63731A915B731C; };
+		720053A8D23AE1812A418094 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		935AC6FFCB996012ECD3A455 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+			};
+			name = Release;
+		};
+		6FD51FE8A48050B44AFCCF21 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "EikoFilms-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = EikoFilms;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.noeliagf.eikofilms;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				API_BASE_URL = "http://localhost:8000";
+			};
+			name = Debug;
+		};
+		B2F784F5305FC92A81050698 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "EikoFilms-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = EikoFilms;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.noeliagf.eikofilms;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				API_BASE_URL = "http://localhost:8000";
+			};
+			name = Release;
+		};
+		4F1805E2FEC17D315B8F5CF3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.noeliagf.eikofilms.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EikoFilms.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EikoFilms";
+			};
+			name = Debug;
+		};
+		68D252F1D9E55DEBB9712E88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.noeliagf.eikofilms.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EikoFilms.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EikoFilms";
+			};
+			name = Release;
+		};
+		FF7DC89E05A21E0233B52F8D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.noeliagf.eikofilms.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = EikoFilms;
+			};
+			name = Debug;
+		};
+		0BABE679A43EDD5F5CE5F451 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.noeliagf.eikofilms.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = EikoFilms;
+			};
+			name = Release;
+		};
+		9D9F3DD0CE1139C716A107A9 /* Build configuration list for PBXProject "EikoFilms" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (720053A8D23AE1812A418094, 935AC6FFCB996012ECD3A455, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B42CCE1C089454B0952E498A /* Build configuration list for PBXNativeTarget "EikoFilms" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (6FD51FE8A48050B44AFCCF21, B2F784F5305FC92A81050698, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		426858C98D729FFA048AA963 /* Build configuration list for PBXNativeTarget "EikoFilmsTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (4F1805E2FEC17D315B8F5CF3, 68D252F1D9E55DEBB9712E88, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D9BBD40220C698D9B7BE8ED0 /* Build configuration list for PBXNativeTarget "EikoFilmsUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (FF7DC89E05A21E0233B52F8D, 0BABE679A43EDD5F5CE5F451, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 1781F676DEDF5767F3243DB0 /* Project object */;
+}
