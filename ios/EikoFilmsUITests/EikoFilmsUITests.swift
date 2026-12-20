@@ -16,13 +16,21 @@ final class EikoFilmsUITests: XCTestCase {
     private func logIn(password: String = "demo-password") {
         let email = app.textFields["Email"]
         XCTAssertTrue(email.waitForExistence(timeout: 10))
-        email.tap()
-        email.typeText("demo@eikofilms.dev")
-        let field = app.secureTextFields["Password"]
-        field.tap()
-        field.typeText(password)
+        type("demo@eikofilms.dev", into: email)
+        type(password, into: app.secureTextFields["Password"])
         app.buttons["Log in"].tap()
         dismissSavePasswordPrompt()
+    }
+
+    /// Taps the field until it has keyboard focus (on a busy machine the first tap can land
+    /// before the field is ready), then types.
+    private func type(_ text: String, into field: XCUIElement) {
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            field.tap()
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 3) == .completed { break }
+        }
+        field.typeText(text)
     }
 
     /// iOS offers to save the password after a login; the prompt takes all touches until closed.

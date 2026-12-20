@@ -27,4 +27,6 @@ jobs:
       - name: Unit, contract and UI tests
         run: |
           xcodebuild test -project EikoFilms.xcodeproj -scheme EikoFilms \
-            -destination "$DESTINATION" CODE_SIGNING_ALLOWED=NO
+            -destination "$DESTINATION"
+        # Signing stays on: the simulator signs locally with no Apple account, and without a
+        # signature the Keychain refuses the app.
