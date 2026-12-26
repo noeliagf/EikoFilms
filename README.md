@@ -14,7 +14,109 @@ Catalog data comes from [TMDB](https://www.themoviedb.org/) (movies, series) and
 [IGDB](https://www.igdb.com/) (video games). This product uses the TMDB API but is not
 endorsed or certified by TMDB.
 
-> 🚧 Work in progress — currently in **Phase 5** (MCP server).
+<p align="center">
+  <img src="docs/demo/ios.gif" width="300" alt="The iOS app: scrolling Home, opening Interstellar, picking a month in the stats">
+</p>
+
+| Home | Search by description | Title | Diary | Stats |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/ios/home.png" width="160" alt="iOS Home"> | <img src="docs/screenshots/ios/search.png" width="160" alt="iOS search: astronaut stranded on mars"> | <img src="docs/screenshots/ios/title.png" width="160" alt="iOS title page: The Martian"> | <img src="docs/screenshots/ios/diary.png" width="160" alt="iOS diary"> | <img src="docs/screenshots/ios/stats.png" width="160" alt="iOS stats"> |
+| <img src="docs/screenshots/android/home.png" width="160" alt="Android Home"> | <img src="docs/screenshots/android/search.png" width="160" alt="Android search: astronaut stranded on mars"> | <img src="docs/screenshots/android/title.png" width="160" alt="Android title page: The Martian"> | <img src="docs/screenshots/android/diary.png" width="160" alt="Android diary"> | <img src="docs/screenshots/android/stats.png" width="160" alt="Android stats"> |
+
+iOS on top, Android below. The assistant screen is in [`docs/screenshots/ios/assistant.png`](docs/screenshots/ios/assistant.png).
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph clients [Clients]
+    AND["Android app<br/>Kotlin · Compose"]
+    IOS["iOS app<br/>SwiftUI"]
+    MCPC["MCP clients<br/>Claude Code, Claude Desktop"]
+  end
+
+  subgraph backend [Backend · FastAPI]
+    REST["REST routes<br/>JWT auth"]
+    MCPS["MCP server<br/>stdio"]
+    ASSIST["Assistant<br/>tool-calling loop"]
+    TOOLS["Tools<br/>diary, stats, watchlist,<br/>search, title"]
+    SVC["Services<br/>one business layer"]
+    EMB["fastembed<br/>local embeddings"]
+  end
+
+  AND -->|"HTTPS + JSON"| REST
+  IOS -->|"HTTPS + JSON"| REST
+  MCPC -->|"MCP"| MCPS
+  REST --> SVC
+  REST --> ASSIST
+  ASSIST --> TOOLS
+  MCPS --> TOOLS
+  TOOLS --> SVC
+  SVC --> EMB
+  SVC --> PG[("PostgreSQL 17<br/>pgvector + full-text")]
+
+  subgraph external [External APIs]
+    CLAUDE["Claude API"]
+    TMDB["TMDB<br/>movies, series"]
+    IGDB["IGDB<br/>games"]
+  end
+
+  ASSIST <-->|"tools + structured output"| CLAUDE
+  SVC -->|"catalog providers"| TMDB
+  SVC --> IGDB
+```
+
+- **One business layer.** The REST routes, the assistant and the MCP server all call the same
+  services, so a rule (privacy between users, taking a title off the watchlist when you log it)
+  lives in one place. The assistant and the MCP server even share the same tool definitions.
+- **The API is the contract.** `openapi/openapi.json` is exported from FastAPI. Android generates
+  its Retrofit client from it; iOS hand-writes its models and contract tests decode examples built
+  from the same file. CI fails if the file is out of date.
+- **Search runs locally.** Embeddings are computed on the server with an ONNX model (no GPU, no
+  API key) and stored in pgvector next to the data, so description search costs nothing per
+  query. Only name search goes out to TMDB and IGDB, and their results are cached in Postgres.
+- **The assistant can't invent titles.** Claude only sees the user's data through read-only
+  tools; its final answer is JSON constrained by a schema, and every recommended id is checked
+  against what the tools returned.
+
+## Metrics
+
+Measured on a MacBook, with everything running locally; the numbers are reproducible with the
+scripts named under each one.
+
+**Catalog and search quality** — 1,365 titles (423 movies, 431 series, 511 games), all embedded.
+42 hand-written queries (by name, by description and in Spanish), top 10:
+
+| Mode     | Hit@1 | Recall@5 | Recall@10 | MRR  | ms/query |
+| -------- | ----- | -------- | --------- | ---- | -------- |
+| hybrid   | 0.45  | 0.80     | 0.92      | 0.60 | 11       |
+| semantic | 0.43  | 0.77     | 0.92      | 0.58 | 10       |
+| keyword  | 0.14  | 0.24     | 0.24      | 0.18 | 1        |
+
+Keyword search alone never finds a title from a description; hybrid search finds the expected
+one in the top 5 for 4 queries out of 5. Full breakdown and misses in
+[`evals/search/results/`](evals/search/results/) (`scripts/eval_search.py`).
+
+**API latency** — 50 sequential requests per endpoint as the demo account, after a warm-up
+(`scripts/bench_api.py`):
+
+| Endpoint                                      | p50    | p95    |
+| --------------------------------------------- | ------ | ------ |
+| `GET /home` (four rows of recommendations)    | 26 ms  | 35 ms  |
+| `GET /titles/discover` (embedding + hybrid)   | 15 ms  | 18 ms  |
+| `GET /titles/{id}`                            | 3 ms   | 6 ms   |
+| `GET /titles/{id}/similar`                    | 5 ms   | 9 ms   |
+| `GET /entries`                                | 8 ms   | 10 ms  |
+| `GET /stats/me`                               | 13 ms  | 18 ms  |
+| `GET /titles/search` (TMDB + IGDB over the internet, 10 requests) | 543 ms | 625 ms |
+
+**Tests** — 176 backend (pytest against a real PostgreSQL), 91 Android (unit + Compose UI with
+Robolectric), 81 iOS (78 unit and contract with Swift Testing, 3 XCUITest). All run in CI on
+every pull request.
+
+**Assistant** — every question is logged (model, outcome, steps, tool calls, tokens, latency
+and cost at the public price list) and summed up by `GET /assistant/usage`. No figures here yet:
+measuring them means paying for Claude calls, and the project runs on free tiers.
 
 ## Repository layout
 
@@ -29,16 +131,17 @@ EikoFilms/
 │   ├── app/models/       SQLAlchemy models
 │   ├── app/schemas/      Pydantic request/response models
 │   ├── migrations/       Alembic migrations
+│   ├── scripts/          seeding, search evaluation, latency benchmark, smoke test
 │   └── tests/
 ├── android/              Android app (Kotlin, Jetpack Compose, Hilt, Retrofit)
 ├── ios/                  iOS app (SwiftUI, Swift Charts; no third-party dependencies)
 ├── openapi/              API contract; Android generates its client from it, iOS tests against it
+├── evals/search/         search evaluation set and results
+├── docs/                 screenshots and the demo GIF
 ├── docker/               local infrastructure (PostgreSQL init scripts)
 ├── docker-compose.yml    PostgreSQL 17 + pgvector
 └── .github/workflows/    CI
 ```
-
-Planned: `docs/`.
 
 ## Running locally
 
@@ -184,13 +287,14 @@ PYTHONPATH=. uv run python scripts/embed_titles.py   # re-embed after changing E
 ```
 
 The evaluation set (`evals/search/queries.jsonl`) has 42 queries: by name, by description, and
-in Spanish. Current results (top 10, 1,319 titles):
+in Spanish. Current results are under [Metrics](#metrics).
 
-| Mode     | Hit@1 | Recall@5 | Recall@10 | MRR  |
-| -------- | ----- | -------- | --------- | ---- |
-| hybrid   | 0.48  | 0.80     | 0.92      | 0.61 |
-| semantic | 0.48  | 0.77     | 0.92      | 0.61 |
-| keyword  | 0.14  | 0.24     | 0.24      | 0.18 |
+To time the main endpoints against a running API (needs the demo account below):
+
+```bash
+cd backend
+PYTHONPATH=. uv run python scripts/bench_api.py            # [--base <url>] [-n 50]
+```
 
 ### AI assistant
 
@@ -205,6 +309,13 @@ reaches the user.
 Credentials: run `ant auth login` once, or set `ANTHROPIC_API_KEY` in `backend/.env`. Without
 either, the endpoint answers 503 and the rest of the API works as usual. Tests use a scripted
 fake Claude and never call the API.
+
+Every question leaves a row in `assistant_logs`: the model that answered (it can differ from the
+one requested when a server-side fallback kicks in), whether it answered, refused or failed, the
+number of steps and tool calls, input, output and cache tokens, latency, and the cost at the
+public price list (`app/assistant/pricing.py`; null for a model without a price). A failure to
+write the log never breaks the answer. `GET /assistant/usage` sums up the logged-in user's
+questions: how many were answered, average and p95 latency, tokens and total cost.
 
 ### MCP server
 
@@ -264,6 +375,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | GET    | `/titles/search?q=`     | Search movies, series (TMDB) and games (IGDB)        |
 | GET    | `/titles/discover?q=`   | Hybrid search of the local catalog, by meaning       |
 | POST   | `/assistant/chat`       | Ask the AI assistant about your diary or what's next |
+| GET    | `/assistant/usage`      | Your assistant questions: latency, tokens, cost      |
 | GET    | `/titles/{id}`          | Full details, fetched once and cached                |
 | GET    | `/titles/{id}/similar`  | Titles like this one, by meaning (well-known only)  |
 | GET    | `/home`                 | Home screen rows: continue, up next, picks, popular  |
@@ -287,4 +399,4 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 - [x] **Phase 4** — AI assistant with tool calling
 - [x] **Phase 5** — MCP server
 - [x] **Phase 6** — iOS app
-- [ ] **Phase 7** — polish, metrics and demos
+- [x] **Phase 7** — polish, metrics and demos
