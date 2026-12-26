@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
@@ -66,6 +68,7 @@ private val PosterOverlap = 110.dp
 fun TitleDetailScreen(
     onBack: () -> Unit,
     onOpenTitle: (UUID) -> Unit = {},
+    onOpenGenre: (genre: String, type: TitleType) -> Unit = { _, _ -> },
     viewModel: TitleDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -94,6 +97,7 @@ fun TitleDetailScreen(
                     onLog = { showLogSheet = true },
                     onToggleWatchlist = viewModel::toggleWatchlist,
                     onOpenTitle = onOpenTitle,
+                    onOpenGenre = { onOpenGenre(it, title.type) },
                 )
             }
             // Over the hero image, on a translucent circle so it shows on any poster.
@@ -156,6 +160,7 @@ private fun TitleDetailContent(
     onLog: () -> Unit,
     onToggleWatchlist: () -> Unit,
     onOpenTitle: (UUID) -> Unit,
+    onOpenGenre: (String) -> Unit,
 ) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         // The poster overlaps the bottom of the hero.
@@ -218,7 +223,14 @@ private fun TitleDetailContent(
                 if (title.genres.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        title.genres.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+                        // Each genre opens the best-rated titles of that genre.
+                        title.genres.forEach { genre ->
+                            AssistChip(
+                                onClick = { onOpenGenre(genre) },
+                                label = { Text(genre) },
+                                trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp)) },
+                            )
+                        }
                     }
                 }
                 title.overview?.let {

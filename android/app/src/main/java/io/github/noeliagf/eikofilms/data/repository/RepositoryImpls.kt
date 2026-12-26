@@ -49,6 +49,8 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun getTitle(id: UUID) = apiCall { api.getTitle(id) }
     override suspend fun similar(id: UUID) = apiCall { api.similarTitles(id) }
+    override suspend fun byGenre(genre: String, type: TitleType?, offset: Int, limit: Int) =
+        apiCall { api.titlesByGenre(genre, type, limit = limit, offset = offset) }
     override suspend fun home() = apiCall { homeApi.getHome() }.map { it.sections }
 }
 

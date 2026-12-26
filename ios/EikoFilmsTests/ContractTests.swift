@@ -109,6 +109,7 @@ struct ContractTests {
         let used = [
             ("post", "/auth/login"), ("post", "/auth/register"), ("get", "/home"), ("get", "/titles/search"),
             ("get", "/titles/discover"), ("get", "/titles/{title_id}"), ("get", "/titles/{title_id}/similar"),
+            ("get", "/titles/by-genre"),
             ("get", "/entries"), ("post", "/entries"), ("delete", "/entries/{entry_id}"), ("get", "/watchlist"),
             ("post", "/watchlist"), ("delete", "/watchlist/{title_id}"), ("get", "/stats/me"), ("post", "/assistant/chat"),
         ]

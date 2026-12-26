@@ -107,6 +107,19 @@ class FakeCatalogRepository : CatalogRepository {
     override suspend fun similar(id: UUID): Result<List<TitleRead>> =
         if (failSimilar) Result.failure(ApiException(500, "Server error")) else Result.success(similarTitles)
 
+    /** Genre lists: every title with that genre, in list order; records each call. */
+    val genreCalls = mutableListOf<Triple<String, TitleType?, Int>>()
+    var failGenre = false
+    /** Set to make every genre request wait until it is completed. */
+    var genreGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    override suspend fun byGenre(genre: String, type: TitleType?, offset: Int, limit: Int): Result<List<TitleRead>> {
+        genreCalls += Triple(genre, type, offset)
+        genreGate?.await()
+        if (failGenre) return Result.failure(ApiException(503, "Catalog unavailable"))
+        return Result.success(titles.filter { genre in it.genres && (type == null || it.type == type) }.drop(offset).take(limit))
+    }
+
     override suspend fun home(): Result<List<HomeSection>> {
         homeCalls++
         return if (failHome) Result.failure(ApiException(503, "Server unavailable")) else Result.success(homeSections)

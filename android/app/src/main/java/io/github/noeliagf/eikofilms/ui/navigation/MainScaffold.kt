@@ -24,6 +24,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.noeliagf.eikofilms.ui.assistant.AssistantScreen
 import io.github.noeliagf.eikofilms.ui.diary.DiaryScreen
+import io.github.noeliagf.eikofilms.ui.genre.GenreScreen
 import io.github.noeliagf.eikofilms.ui.home.HomeScreen
 import io.github.noeliagf.eikofilms.ui.search.SearchScreen
 import io.github.noeliagf.eikofilms.ui.stats.StatsScreen
@@ -93,8 +94,13 @@ fun MainScaffold() {
             composable<SearchRoute> { SearchScreen(onOpenTitle = openTitle) }
             composable<WatchlistRoute> { WatchlistScreen(onOpenTitle = openTitle) }
             composable<TitleDetailRoute> {
-                TitleDetailScreen(onBack = { navController.popBackStack() }, onOpenTitle = openTitle)
+                TitleDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenTitle = openTitle,
+                    onOpenGenre = { genre, type -> navController.navigate(GenreRoute(genre, type.value)) },
+                )
             }
+            composable<GenreRoute> { GenreScreen(onBack = { navController.popBackStack() }, onOpenTitle = openTitle) }
         }
     }
 }

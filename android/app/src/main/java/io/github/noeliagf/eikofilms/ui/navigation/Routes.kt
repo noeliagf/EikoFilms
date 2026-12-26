@@ -10,3 +10,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object WatchlistRoute
 @Serializable data object StatsRoute
 @Serializable data class TitleDetailRoute(val titleId: String)
+/** A genre exactly as titles list it; [type] is a TitleType value, or null for every type. */
+@Serializable data class GenreRoute(val genre: String, val type: String? = null)

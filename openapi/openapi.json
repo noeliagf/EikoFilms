@@ -349,6 +349,104 @@
         }
       }
     },
+    "/titles/by-genre": {
+      "get": {
+        "tags": [
+          "titles"
+        ],
+        "summary": "Titles By Genre",
+        "description": "The best-rated well-known titles of a genre in the local catalog, best first.",
+        "operationId": "titles_by_genre",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "genre",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "A genre exactly as titles list it: \"Role-playing (RPG)\", \"Drama\"",
+              "title": "Genre"
+            },
+            "description": "A genre exactly as titles list it: \"Role-playing (RPG)\", \"Drama\""
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TitleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omit to list every type",
+              "title": "Type"
+            },
+            "description": "Omit to list every type"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TitleRead"
+                  },
+                  "title": "Response Titles By Genre"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/titles/{title_id}": {
       "get": {
         "tags": [

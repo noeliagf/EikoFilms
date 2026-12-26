@@ -105,10 +105,21 @@ struct TitleDetailView: View {
                     actions
                     if !title.genres.isEmpty {
                         FlowLayout(spacing: 8) {
+                            // Each genre opens the best-rated titles of that genre, of this type.
                             ForEach(title.genres, id: \.self) { genre in
-                                Text(genre).font(.footnote)
+                                NavigationLink(value: GenreRoute(genre: genre, type: title.type)) {
+                                    HStack(spacing: 4) {
+                                        Text(genre)
+                                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.secondary)
+                                    }
+                                    .font(.footnote)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
                                     .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.4)))
+                                    .contentShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(genre)
+                                .accessibilityHint("Shows the best-rated titles of this genre")
                             }
                         }
                     }
