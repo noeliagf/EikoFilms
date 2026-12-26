@@ -49,7 +49,11 @@ final class APIClient: Sendable {
     ) async throws -> Response {
         var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false)!
         let items = query.compactMap { key, value in value.map { URLQueryItem(name: key, value: $0) } }
-        if !items.isEmpty { components.queryItems = items.sorted { $0.name < $1.name } }
+        if !items.isEmpty {
+            components.queryItems = items.sorted { $0.name < $1.name }
+            // URLComponents leaves "+" as is, and servers read it as a space: "C++" would arrive as "C  ".
+            components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        }
 
         var request = URLRequest(url: components.url!, timeoutInterval: timeout)
         request.httpMethod = method
@@ -130,6 +134,12 @@ extension APIClient: CatalogService {
 
     func similar(_ id: UUID) async throws -> [TitleRead] {
         try await send("GET", "titles/\(Self.id(id))/similar")
+    }
+
+    func byGenre(_ genre: String, type: TitleType?, offset: Int) async throws -> [TitleRead] {
+        try await send("GET", "titles/by-genre", query: [
+            "genre": genre, "type": type?.rawValue, "limit": String(genrePageSize), "offset": String(offset),
+        ])
     }
 }
 

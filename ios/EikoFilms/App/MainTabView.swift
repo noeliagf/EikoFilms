@@ -53,6 +53,9 @@ struct MainTabView: View {
                 .navigationDestination(for: StatsRoute.self) { _ in
                     StatsView(model: StatsViewModel(service: services.stats))
                 }
+                .navigationDestination(for: GenreRoute.self) { route in
+                    GenreView(model: GenreViewModel(genre: route.genre, type: route.type, catalog: services.catalog))
+                }
         }
     }
 }

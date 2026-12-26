@@ -98,6 +98,13 @@ actor DemoBackend: AuthService, CatalogService, DiaryService, WatchlistService, 
         return catalog.filter { $0.type == type && $0.id != id }
     }
 
+    func byGenre(_ genre: String, type: TitleType?, offset: Int) async throws -> [TitleRead] {
+        let matching = catalog
+            .filter { $0.genres.contains(genre) && (type == nil || $0.type == type) }
+            .sorted { ($0.publicRating ?? 0) > ($1.publicRating ?? 0) }
+        return Array(matching.dropFirst(offset).prefix(genrePageSize))
+    }
+
     // MARK: Diary
 
     func entries(type: TitleType?, offset: Int) async throws -> EntryPage {

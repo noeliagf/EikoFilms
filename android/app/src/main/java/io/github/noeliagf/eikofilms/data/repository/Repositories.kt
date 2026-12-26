@@ -16,6 +16,8 @@ import io.github.noeliagf.eikofilms.data.auth.Session
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
+const val GENRE_PAGE_SIZE = 30
+
 // Interfaces, so ViewModels can be unit-tested with in-memory fakes.
 
 interface AuthRepository {
@@ -32,6 +34,8 @@ interface CatalogRepository {
     suspend fun discover(query: String, type: TitleType?): Result<List<TitleRead>>
     suspend fun getTitle(id: UUID): Result<TitleRead>
     suspend fun similar(id: UUID): Result<List<TitleRead>>
+    /** The best-rated titles of a genre, a page at a time; a short page means the end. */
+    suspend fun byGenre(genre: String, type: TitleType?, offset: Int, limit: Int = GENRE_PAGE_SIZE): Result<List<TitleRead>>
     suspend fun home(): Result<List<HomeSection>>
 }
 

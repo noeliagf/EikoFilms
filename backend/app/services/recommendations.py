@@ -68,6 +68,46 @@ async def similar_titles(
     return list(await session.scalars(stmt))
 
 
+# Genre lists rank by a weighted rating (the IMDb top-250 formula): each title's rating is
+# pulled towards the genre's average by GENRE_PRIOR_VOTES imaginary votes, so a 9.5 with 25
+# votes doesn't outrank a 9.0 with 20,000.
+GENRE_PRIOR_VOTES = 200
+
+
+async def by_genre(
+    session: AsyncSession,
+    genre: str,
+    type: TitleType | None = None,
+    limit: int = 30,
+    offset: int = 0,
+) -> list[Title]:
+    """The best-rated well-known titles of a genre, as the catalog names it ("Role-playing
+    (RPG)", "Science Fiction"). Titles the user already has are included: this is browsing."""
+    filters = [
+        Title.genres.contains([genre]),
+        Title.public_rating.is_not(None),
+        Title.rating_count >= MIN_VOTES,
+        # Lists show posters. Filtered here, not with _with_poster, so the mean below is
+        # taken over exactly the titles that can be listed.
+        Title.poster_url.is_not(None),
+    ]
+    if type is not None:
+        filters.append(Title.type == type)
+    mean = select(func.avg(Title.public_rating)).where(*filters).scalar_subquery()
+    votes = Title.rating_count
+    weighted = (votes * Title.public_rating + GENRE_PRIOR_VOTES * mean) / (
+        votes + GENRE_PRIOR_VOTES
+    )
+    stmt = (
+        select(Title)
+        .where(*filters)
+        .order_by(desc(weighted), desc(votes), Title.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def popular(
     session: AsyncSession, type: TitleType, user_id: uuid.UUID, limit: int = SECTION_SIZE
 ) -> list[Title]:

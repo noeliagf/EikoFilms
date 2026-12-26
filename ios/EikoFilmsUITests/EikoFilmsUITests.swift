@@ -91,6 +91,24 @@ final class EikoFilmsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Hades"].exists, "Alongside what was there")
     }
 
+    func testAGenreOpensMoreOfIt() {
+        logIn()
+        let arrival = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Arrival'")).firstMatch
+        XCTAssertTrue(arrival.waitForExistence(timeout: 10))
+        scrollToAndTap(arrival)
+
+        let sciFi = app.buttons["Science Fiction"]
+        XCTAssertTrue(sciFi.waitForExistence(timeout: 10), "The title page lists its genres")
+        scrollToAndTap(sciFi)
+        XCTAssertTrue(app.navigationBars["Science Fiction"].waitForExistence(timeout: 10))
+
+        let dune = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Dune: Part Two'")).firstMatch
+        XCTAssertTrue(dune.waitForExistence(timeout: 10), "Other movies of the genre are listed")
+        dune.tap()
+        XCTAssertTrue(app.buttons["logIt"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Dune: Part Two"].exists, "Its page opens")
+    }
+
     func testAWrongPasswordSaysSo() {
         logIn(password: "wrong-password")
         XCTAssertTrue(app.staticTexts["loginError"].waitForExistence(timeout: 10))

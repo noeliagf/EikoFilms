@@ -17,7 +17,11 @@ protocol CatalogService: Sendable {
     func discover(_ query: String, type: TitleType?) async throws -> [TitleRead]
     func title(_ id: UUID) async throws -> TitleRead
     func similar(_ id: UUID) async throws -> [TitleRead]
+    /// The best-rated titles of a genre, a page of `genrePageSize` at a time; a short page is the last.
+    func byGenre(_ genre: String, type: TitleType?, offset: Int) async throws -> [TitleRead]
 }
+
+let genrePageSize = 30
 
 protocol DiaryService: Sendable {
     func entries(type: TitleType?, offset: Int) async throws -> EntryPage

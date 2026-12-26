@@ -506,3 +506,107 @@ struct TextTests {
         #expect(describe(entry).hasPrefix("Playing · PC · 12"))
     }
 }
+
+@MainActor
+struct GenreViewModelTests {
+    let backend = FakeBackend()
+    let rpg = "Role-playing (RPG)"
+
+    init() async {
+        let rpg = rpg
+        await backend.set {
+            $0.genreCatalog = (1...70).map { TitleRead.sample("RPG \($0)", .game, genres: [rpg]) }
+                + [.sample("RPG The Movie", .movie, genres: [rpg]), .sample("Stardew Valley", .game, genres: ["Simulator"])]
+        }
+    }
+
+    func model(_ genre: String? = nil, type: TitleType? = .game) -> GenreViewModel {
+        GenreViewModel(genre: genre ?? rpg, type: type, catalog: backend)
+    }
+
+    @Test func opensOnTheGenreAndTypeItCameFrom() async {
+        let model = model()
+        #expect(model.isLoading)
+        await model.load()
+        #expect(model.titles.count == genrePageSize)
+        #expect(model.titles.allSatisfy { $0.type == .game })
+        let requests = await backend.genreRequests
+        #expect(requests.map(\.genre) == [rpg])
+        #expect(requests.map(\.type) == [.game])
+        #expect(requests.map(\.offset) == [0])
+    }
+
+    @Test func loadsPagesUntilAShortOneThenStops() async {
+        let model = model()
+        await model.load()
+        await model.loadMore()
+        await model.loadMore()
+        #expect(model.titles.count == 70)
+        #expect(model.endReached)
+        await model.loadMore()
+        let offsets = await backend.genreRequests.map(\.offset)
+        #expect(offsets == [0, 30, 60])
+        #expect(Set(model.titles.map(\.id)).count == 70)
+    }
+
+    @Test func changingTheTypeStartsAgain() async {
+        let model = model()
+        await model.load()
+        await model.loadMore()
+        model.type = .movie
+        #expect(model.isLoading)
+        #expect(model.titles.isEmpty)
+        await model.loadTask?.value
+        #expect(model.titles.map(\.title) == ["RPG The Movie"])
+        let last = await backend.genreRequests.last
+        #expect(last?.type == .movie)
+        #expect(last?.offset == 0)
+
+        model.type = .movie // same filter: no request
+        let count = await backend.genreRequests.count
+        #expect(count == 3)
+    }
+
+    @Test func aNewerFilterWinsOverASlowerOlderOne() async {
+        await backend.set { $0.genreDelays = [.game: .milliseconds(300)] }
+        let model = model()
+        let first = Task { await model.load() } // games: slow
+        try? await Task.sleep(for: .milliseconds(50))
+        model.type = .movie
+        await model.loadTask?.value
+        await first.value
+        try? await Task.sleep(for: .milliseconds(350)) // the games request would be back by now
+        #expect(model.titles.map(\.title) == ["RPG The Movie"])
+        #expect(!model.isLoading)
+    }
+
+    @Test func errorsShowAndCanBeRetried() async {
+        await backend.set { $0.genreError = APIError(status: 503, message: "Catalog unavailable") }
+        let model = model()
+        await model.load()
+        #expect(model.error == "Catalog unavailable")
+        #expect(!model.canLoadMore)
+        await backend.set { $0.genreError = nil }
+        await model.load()
+        #expect(model.error == nil)
+        #expect(model.titles.count == genrePageSize)
+    }
+
+    @Test func aFailedLaterPageKeepsTheListAndSaysSo() async {
+        let model = model()
+        await model.load()
+        await backend.set { $0.genreError = APIError(status: 503, message: "Catalog unavailable") }
+        await model.loadMore()
+        #expect(model.titles.count == genrePageSize)
+        #expect(model.message == "Catalog unavailable")
+        #expect(!model.isLoadingMore)
+    }
+
+    @Test func anEmptyGenreIsNotAnError() async {
+        let model = model("Visual Novel")
+        await model.load()
+        #expect(model.titles.isEmpty)
+        #expect(model.error == nil)
+        #expect(model.endReached)
+    }
+}

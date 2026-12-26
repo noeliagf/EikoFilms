@@ -69,6 +69,27 @@ async def discover_titles(
     ]
 
 
+@router.get("/by-genre")
+async def titles_by_genre(
+    session: SessionDep,
+    _: CurrentUser,
+    genre: Annotated[
+        str,
+        Query(
+            min_length=1,
+            max_length=100,
+            description='A genre exactly as titles list it: "Role-playing (RPG)", "Drama"',
+        ),
+    ],
+    type: Annotated[TitleType | None, Query(description="Omit to list every type")] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 30,
+    offset: Annotated[int, Query(ge=0, le=1000)] = 0,
+) -> list[TitleRead]:
+    """The best-rated well-known titles of a genre in the local catalog, best first."""
+    titles = await recommendations.by_genre(session, genre, type, limit, offset)
+    return [TitleRead.model_validate(t) for t in titles]
+
+
 @router.get("/{title_id}")
 async def get_title(
     title_id: uuid.UUID,

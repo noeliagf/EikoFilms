@@ -160,4 +160,18 @@ class TitleDetailScreenTest {
         compose.onNodeWithContentDescription("Rated 7.6 out of 10").assertExists()
         compose.onNodeWithText("(19000 votes)").assertExists()
     }
+
+    @Test
+    fun `a genre opens the list of that genre, for the same type`() {
+        val rpg = game.copy(genres = listOf("Role-playing (RPG)", "Adventure"))
+        catalog.titles[catalog.titles.indexOf(game)] = rpg
+        val opened = mutableListOf<Pair<String, TitleType>>()
+        val viewModel = TitleDetailViewModel(SavedStateHandle(mapOf("titleId" to game.id.toString())), catalog, diary, watchlist)
+        compose.setContent {
+            TitleDetailScreen(onBack = {}, onOpenGenre = { genre, type -> opened += genre to type }, viewModel = viewModel)
+        }
+
+        compose.onNodeWithText("Role-playing (RPG)").performScrollTo().performClick()
+        assertEquals(listOf("Role-playing (RPG)" to TitleType.GAME), opened)
+    }
 }

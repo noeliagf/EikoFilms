@@ -9,10 +9,10 @@ struct TestError: LocalizedError {
 
 extension TitleRead {
     static func sample(_ name: String, _ type: TitleType = .movie, id: UUID = UUID(), year: Int? = 2020,
-                       platforms: [String] = [], rating: Double? = 7.5) -> TitleRead {
+                       platforms: [String] = [], rating: Double? = 7.5, genres: [String] = ["Drama"]) -> TitleRead {
         TitleRead(
             id: id, type: type, title: name, year: year, posterUrl: nil, source: type == .game ? .igdb : .tmdb,
-            externalId: name, originalTitle: nil, overview: nil, releaseDate: nil, genres: ["Drama"], creators: [],
+            externalId: name, originalTitle: nil, overview: nil, releaseDate: nil, genres: genres, creators: [],
             platforms: platforms, runtimeMinutes: nil, publicRating: rating, ratingCount: 10, details: TitleDetails()
         )
     }
@@ -37,6 +37,12 @@ actor FakeBackend: AuthService, CatalogService, DiaryService, WatchlistService, 
     var titles: [UUID: TitleRead] = [:]
     var titleError: Error?
     var similarResult: Result<[TitleRead], Error> = .success([])
+    /// Genre lists come from these titles, filtered by genre and type, in this order.
+    var genreCatalog: [TitleRead] = []
+    var genreError: Error?
+    /// How long each genre request takes, by type (nil: every type).
+    var genreDelays: [TitleType?: Duration] = [:]
+    var genreRequests: [(genre: String, type: TitleType?, offset: Int)] = []
     var searchResult: Result<[TitleRead], Error> = .success([])
     /// How long each search takes, by query.
     var searchDelays: [String: Duration] = [:]
@@ -109,6 +115,13 @@ actor FakeBackend: AuthService, CatalogService, DiaryService, WatchlistService, 
         return title
     }
     func similar(_ id: UUID) async throws -> [TitleRead] { try similarResult.get() }
+    func byGenre(_ genre: String, type: TitleType?, offset: Int) async throws -> [TitleRead] {
+        genreRequests.append((genre, type, offset))
+        if let delay = genreDelays[type] { try await Task.sleep(for: delay) }
+        if let genreError { throw genreError }
+        let matching = genreCatalog.filter { $0.genres.contains(genre) && (type == nil || $0.type == type) }
+        return Array(matching.dropFirst(offset).prefix(genrePageSize))
+    }
 
     // Diary
     func entries(type: TitleType?, offset: Int) async throws -> EntryPage {

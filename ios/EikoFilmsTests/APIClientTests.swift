@@ -80,6 +80,21 @@ struct APIClientTests {
         #expect(lastRequest.url?.query == "limit=20&q=cozy")  // no type: left out
     }
 
+    /// Genres have spaces, brackets and ampersands ("Sci-Fi & Fantasy"): each must arrive whole.
+    @Test(arguments: ["Role-playing (RPG)", "Sci-Fi & Fantasy", "Hack and slash/Beat 'em up", "C++ = fun?"])
+    func sendsTheGenreWhole(genre: String) async throws {
+        respond("[]")
+        _ = try await api.byGenre(genre, type: .game, offset: 30)
+        #expect(lastRequest.url?.path == "/titles/by-genre")
+        let query = URLComponents(url: lastRequest.url!, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(query == [
+            URLQueryItem(name: "genre", value: genre), URLQueryItem(name: "limit", value: "30"),
+            URLQueryItem(name: "offset", value: "30"), URLQueryItem(name: "type", value: "game"),
+        ])
+        // Servers read a bare "+" as a space; URLComponents would let it through unencoded.
+        #expect(!lastRequest.url!.query(percentEncoded: true)!.contains("+"))
+    }
+
     @Test func encodesBodiesInSnakeCaseWithoutEmptyFields() async throws {
         let id = UUID()
         respond(201, entryJSON(titleId: id))

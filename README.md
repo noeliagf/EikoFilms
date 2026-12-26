@@ -110,8 +110,8 @@ one in the top 5 for 4 queries out of 5. Full breakdown and misses in
 | `GET /stats/me`                               | 13 ms  | 18 ms  |
 | `GET /titles/search` (TMDB + IGDB over the internet, 10 requests) | 543 ms | 625 ms |
 
-**Tests** — 176 backend (pytest against a real PostgreSQL), 91 Android (unit + Compose UI with
-Robolectric), 81 iOS (78 unit and contract with Swift Testing, 3 XCUITest). All run in CI on
+**Tests** — 191 backend (pytest against a real PostgreSQL), 104 Android (unit + Compose UI with
+Robolectric), 93 iOS (89 unit and contract with Swift Testing, 4 XCUITest). All run in CI on
 every pull request.
 
 **Assistant** — every question is logged (model, outcome, steps, tool calls, tokens, latency
@@ -212,7 +212,9 @@ the local catalog, with suggestions before you type), **Assistant** (chat with t
 recommendations open the title page; needs Claude credentials on the API, otherwise it explains
 why it can't answer), **Diary** (with a stats screen: finished per month, your ratings, by type,
 top genres, drawn with Compose `Canvas`) and **Watchlist**. Title pages show
-the public rating and a "More like this" row.
+the public rating and a "More like this" row, and each genre on them opens the best-rated titles
+of that genre. They are ranked by a weighted rating, the formula IMDb uses for its top 250, so a
+9.5 with 25 votes doesn't outrank a 9.0 with 20,000.
 
 For screenshots, create a demo account with a filled-in diary (needs a seeded catalog):
 
@@ -255,7 +257,7 @@ xcodebuild test -project EikoFilms.xcodeproj -scheme EikoFilms \
   decode them into the Swift models; requests may only send fields the API knows. A backend
   change that breaks the app fails here, not on a phone.
 - **UI tests** (XCUITest): log in, open a title from Home, log it, find it in the diary; a wrong
-  password; ask the assistant. The app is launched with `-ui-testing`, which swaps the network for
+  password; ask the assistant; open a genre from a title and another title from it. The app is launched with `-ui-testing`, which swaps the network for
   a small in-memory demo backend, so they need no server.
 
 The Xcode project is generated (`ios/scripts/generate_project.py`) and uses folder-synchronized
@@ -378,6 +380,7 @@ Interactive docs at `/docs` once the server is running. Everything except `/heal
 | GET    | `/assistant/usage`      | Your assistant questions: latency, tokens, cost      |
 | GET    | `/titles/{id}`          | Full details, fetched once and cached                |
 | GET    | `/titles/{id}/similar`  | Titles like this one, by meaning (well-known only)  |
+| GET    | `/titles/by-genre?genre=` | Best-rated titles of a genre (weighted rating)     |
 | GET    | `/home`                 | Home screen rows: continue, up next, picks, popular  |
 | GET    | `/entries`              | Your diary, most recent first (filter, paginate)     |
 | POST   | `/entries`              | Log a movie, series or game                          |
